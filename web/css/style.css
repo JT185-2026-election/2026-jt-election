@@ -558,3 +558,8 @@ div.race .race-meta { align-items: baseline; }
 .countybar .seg button { flex: 1 0 auto; white-space: nowrap; }
 @media (min-width: 721px) { .countybar .seg { flex-basis: auto; margin-left: auto; } .countybar .seg button { flex: none; } }
 .countybar ~ .anchor-target { scroll-margin-top: calc(var(--stick, 90px) + 110px); }
+
+.more-btn { display: block; margin: 14px auto 0; padding: 9px 22px; border-radius: 999px; border: 1px solid var(--axis); background: var(--surface); cursor: pointer; font-size: 14px; }
+.more-btn:hover { background: var(--surface-2); }
+.more-btn[hidden] { display: none; }
+.stat .num-row { flex-wrap: wrap; column-gap: 8px; }

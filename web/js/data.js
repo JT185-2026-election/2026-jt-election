@@ -251,5 +251,5 @@ export const fmt = (n) => (n == null ? '–' : nf.format(Math.round(n)));
 export const pct = (n, d = 1) => (n == null || isNaN(n) ? '–' : `${n.toFixed(d)}%`);
 export const compact = (n) =>
   n >= 1e8 ? `${(n / 1e8).toFixed(2)} 億` : n >= 1e4 ? `${(n / 1e4).toFixed(n >= 1e6 ? 0 : 1)} 萬` : fmt(n);
-/** signed number: +3 / −2 / ±0 */
-export const signed = (n, d = 0) => (Math.abs(n) < 0.5 * 10 ** -d ? '±0' : n > 0 ? `+${n.toFixed(d)}` : `−${Math.abs(n).toFixed(d)}`);
+/** change: ▲3 / ▼2 / ±0 */
+export const signed = (n, d = 0) => (Math.abs(n) < 0.5 * 10 ** -d ? '±0' : `${n > 0 ? '▲' : '▼'}${Math.abs(n).toFixed(d)}`);

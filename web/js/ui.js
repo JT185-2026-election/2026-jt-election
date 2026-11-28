@@ -1,5 +1,5 @@
 // Small DOM + chart toolkit. All text goes in via textContent (data is untrusted).
-import { partyColor, partyShort, partyDarkText, partyText, fmt, pct, signed } from './data.js?v=20261129043849';
+import { partyColor, partyShort, partyDarkText, partyText, fmt, pct, signed } from './data.js?v=20261129050651';
 
 // ---- DOM helper -------------------------------------------------------------
 export function h(tag, attrs, ...kids) {
@@ -372,8 +372,8 @@ export function table(cols, rows, { pageSize = 0, initialSort, rowClass, pin = f
 export const card = (title, sub, ...body) =>
   h('section', { class: 'card' }, (title || sub) ? h('div', { class: 'card-head' }, h('div', null, title ? h('h2', null, title) : null, sub ? h('p', { text: sub }) : null)) : null, ...body);
 
-export const kpi = (label, value, sub) =>
-  h('div', { class: 'kpi stat' }, h('span', { class: 'stat-label', text: label }), h('span', { class: 'stat-value', text: value }), sub ? (typeof sub === 'string' ? h('span', { class: 'stat-sub', text: sub }) : h('span', { class: 'stat-sub' }, sub)) : null);
+export const kpi = (label, value, sub, change) =>
+  h('div', { class: 'kpi stat' }, h('span', { class: 'stat-label', text: label }), h('span', { class: 'num-row' }, h('span', { class: 'stat-value', text: value }), change || null), sub ? (typeof sub === 'string' ? h('span', { class: 'stat-sub', text: sub }) : h('span', { class: 'stat-sub' }, sub)) : null);
 
 export function segButtons(options, value, onChange) {
   const wrap = h('div', { class: 'seg', role: 'group' });
@@ -475,7 +475,7 @@ export function winnerList(cands, { prev = false } = {}) {
 // ---- comparison charts ----------------------------------------------------------------------
 /** delta text with arrow, ink colored (never status-colored: a party gain isn't "good") */
 export const delta = (n, { d = 0, unit = '' } = {}) =>
-  h('span', { class: `delta ${n > 0 ? 'up' : n < 0 ? 'down' : 'flat'}`, text: `${n > 0 ? '▲' : n < 0 ? '▼' : '–'} ${signed(n, d).replace(/^[+−]/, '')}${unit}` });
+  h('span', { class: `delta ${n > 0 ? 'up' : n < 0 ? 'down' : 'flat'}`, text: `${n > 0 ? '▲' : n < 0 ? '▼' : '–'} ${signed(n, d).replace(/^[▲▼]/, '')}${unit}` });
 
 /** colored change number (up = red, down = green); paren wraps in full-width parentheses */
 export const dnum = (n, { d = 0, unit = '', paren = false } = {}) => {
