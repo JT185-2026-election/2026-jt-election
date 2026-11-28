@@ -1,6 +1,6 @@
 // 2026 全國性公民投票（獨立分頁，不隨年份切換改變）
-import { fmt, pct } from './data.js?v=20261129063433';
-import { h, kpi, select } from './ui.js?v=20261129063433';
+import { fmt, pct } from './data.js?v=20261129064939';
+import { h, kpi, select } from './ui.js?v=20261129064939';
 
 let dataPromise = null;
 const loadReferendum = () => {
@@ -78,8 +78,4 @@ export async function renderReferendum(main) {
       `，資料時間 ${n.time}，開票結果以中選會公告為準。`),
   );
 
-  // the tab sits at the end of the scrolling nav on phones: bring it into view
-  const nav = document.getElementById('nav');
-  const tab = nav?.querySelector('a[data-route="referendum"]');
-  if (tab) nav.scrollLeft = tab.offsetLeft - nav.offsetLeft - nav.clientWidth + tab.offsetWidth;
 }

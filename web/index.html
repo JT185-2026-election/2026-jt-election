@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261129063433" />
+  <link rel="stylesheet" href="css/style.css?v=20261129064939" />
   <script>
     try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
   </script>
@@ -26,17 +26,21 @@
         <button type="button" data-year="2022" aria-pressed="false">2022</button>
         <button type="button" data-year="cmp" aria-pressed="false">比較</button>
       </div>
-      <nav class="nav" id="nav" aria-label="主要導覽">
-        <a href="#/" data-route="">總覽</a>
-        <a href="#/mayor" data-route="mayor">縣市長</a>
-        <a href="#/council" data-route="council">議員</a>
-        <a href="#/township" data-route="township">鄉鎮市長</a>
-        <a href="#/rep" data-route="rep">代表</a>
-        <a href="#/village" data-route="village">村里長</a>
-        <a href="#/party" data-route="party">政黨</a>
-        <a href="#/county" data-route="county">縣市</a>
-        <a href="#/referendum" data-route="referendum">公投</a>
-      </nav>
+      <div class="navwrap" id="navWrap">
+        <button class="nav-arrow prev" type="button" tabindex="-1" aria-label="向左查看更多選項" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6"/></svg></button>
+        <nav class="nav" id="nav" aria-label="主要導覽">
+          <a href="#/" data-route="">總覽</a>
+          <a href="#/mayor" data-route="mayor">縣市長</a>
+          <a href="#/council" data-route="council">議員</a>
+          <a href="#/township" data-route="township">鄉鎮市長</a>
+          <a href="#/rep" data-route="rep">代表</a>
+          <a href="#/village" data-route="village">村里長</a>
+          <a href="#/party" data-route="party">政黨</a>
+          <a href="#/county" data-route="county">縣市</a>
+          <a href="#/referendum" data-route="referendum">公投</a>
+        </nav>
+        <button class="nav-arrow next" type="button" tabindex="-1" aria-label="向右查看更多選項" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 4 6 6-6 6"/></svg></button>
+      </div>
       <div class="topbar-tools">
         <form class="search" id="searchForm" role="search">
           <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
@@ -63,6 +67,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
-  <script type="module" src="js/app.js?v=20261129063433"></script>
+  <script type="module" src="js/app.js?v=20261129064939"></script>
 </body>
 </html>

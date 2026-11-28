@@ -1,5 +1,5 @@
 // Small DOM + chart toolkit. All text goes in via textContent (data is untrusted).
-import { partyColor, partyShort, partyDarkText, partyText, fmt, pct, signed } from './data.js?v=20261129063433';
+import { partyColor, partyShort, partyDarkText, partyText, fmt, pct, signed } from './data.js?v=20261129064939';
 
 // ---- DOM helper -------------------------------------------------------------
 export function h(tag, attrs, ...kids) {
@@ -296,6 +296,7 @@ export function drawMap(container, geo, opts) {
     for (const f of geo.insets.features) g.append(svgEl('path', { d: path(f), class: 'inset' }));
   }
   const wrap = h('div', { class: `mapwrap${opts.county ? ' county' : ''}` }, svg);
+  if (opts.onClick) wrap.prepend(h('p', { class: 'map-hint', text: '點擊地區可跳至該區詳情・長按可顯示細節' }));
   container.replaceChildren(wrap);
   return {
     highlight(codes) {

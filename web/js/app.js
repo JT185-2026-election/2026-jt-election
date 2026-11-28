@@ -2,13 +2,13 @@ import {
   LEVELS, META, loadMeta, load, loadAll, loadGeo, annotateReturning, coverageOf, completeTowns,
   partyTotals, foldParties, isFlip, partySwitch, partyColor, partyShort, partyOrder, winner, winners, margin, groupBy, sumTurnout,
   townPartyVotes, shareIn, countyName, districtName, raceTitle, fmt, pct, compact, signed,
-} from './data.js?v=20261129063433';
+} from './data.js?v=20261129064939';
 import {
   h, chip, legend, segBar, hbars, stackRows, drawMap, table, card, kpi, segButtons, select, candList, raceBars, seatBars,
   nameTag, winnerList, delta, pairBars, dumbbell, dumbbellKey, swingFill, swingLegend,
-} from './ui.js?v=20261129063433';
+} from './ui.js?v=20261129064939';
 
-import { renderReferendum } from './referendum.js?v=20261129063433';
+import { renderReferendum } from './referendum.js?v=20261129064939';
 
 const main = document.getElementById('main');
 const show = (...nodes) => main.replaceChildren(...nodes.flat(Infinity).filter((n) => n != null && n !== false));
@@ -95,6 +95,30 @@ const raceTip = (r, sub) => ({
 
 function setActiveNav(route) {
   document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('active', a.dataset.route === route));
+  // keep the current tab visible (centred) when the tab strip is wider than the screen
+  const nav = document.getElementById('nav'), on = nav.querySelector('a.active');
+  if (on) nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
+}
+
+/** edge fade + arrow buttons whenever there are more tabs off-screen */
+function watchNavScroll() {
+  const wrap = document.getElementById('navWrap'), nav = document.getElementById('nav');
+  const [prev, next] = [wrap.querySelector('.nav-arrow.prev'), wrap.querySelector('.nav-arrow.next')];
+  const apply = () => {
+    const max = nav.scrollWidth - nav.clientWidth;
+    const left = nav.scrollLeft > 4, right = nav.scrollLeft < max - 4;
+    wrap.classList.toggle('more-left', left);
+    wrap.classList.toggle('more-right', right);
+    prev.hidden = !left;
+    next.hidden = !right;
+  };
+  const step = (dir) => nav.scrollBy({ left: dir * nav.clientWidth * 0.65, behavior: 'smooth' });
+  prev.addEventListener('click', () => step(-1));
+  next.addEventListener('click', () => step(1));
+  nav.addEventListener('scroll', apply, { passive: true });
+  new ResizeObserver(apply).observe(nav);
+  document.fonts?.ready.then(apply);
+  apply();
 }
 function tableToggle(chartNode, tableNode, label = '資料表') {
   tableNode.hidden = true;
@@ -1151,6 +1175,7 @@ function watchHeader() {
 
 async function boot() {
   watchHeader();
+  watchNavScroll();
   await loadMeta();
   document.getElementById('dataTime').textContent = ` 資料時間：${META.dataTime}。`;
   document.getElementById('searchForm').addEventListener('submit', (e) => {
