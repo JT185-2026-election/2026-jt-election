@@ -2,13 +2,13 @@ import {
   LEVELS, META, loadMeta, load, loadAll, loadGeo, annotateReturning, coverageOf, completeTowns,
   partyTotals, foldParties, isFlip, partySwitch, partyColor, partyShort, partyOrder, winner, winners, margin, groupBy, sumTurnout,
   townPartyVotes, shareIn, countyName, districtName, raceTitle, fmt, pct, compact, signed,
-} from './data.js?v=20261129064939';
+} from './data.js?v=20261129065757';
 import {
   h, chip, legend, segBar, hbars, stackRows, drawMap, table, card, kpi, segButtons, select, candList, raceBars, seatBars,
   nameTag, winnerList, delta, pairBars, dumbbell, dumbbellKey, swingFill, swingLegend,
-} from './ui.js?v=20261129064939';
+} from './ui.js?v=20261129065757';
 
-import { renderReferendum } from './referendum.js?v=20261129064939';
+import { renderReferendum } from './referendum.js?v=20261129065757';
 
 const main = document.getElementById('main');
 const show = (...nodes) => main.replaceChildren(...nodes.flat(Infinity).filter((n) => n != null && n !== false));
@@ -540,8 +540,7 @@ views.council = async (params) => {
     const cardOf = new Map(ordered.map((r) => {
       const c = card(distTitle(r.label, r), `應選 ${r.seats} 席${r.women ? `（婦女保障 ${r.women}）` : ''} · ${r.cands.length} 人參選`,
         segBar(seatParts([r])), gap(12),
-        winnerList(r.cands, { prev: y === '2026' }), gap(10),
-        tableToggle(h('span'), table(raceCols(), r.cands.map((cc) => ({ c: cc, r }))), '全部候選人'));
+        winnerList(r.cands, { prev: y === '2026' }));
       c.classList.add('anchor-target');
       if (covers(r)) c.classList.add('hl');
       return [r, c];
@@ -1035,8 +1034,7 @@ views.county = async (params, arg) => {
     const council22 = y === '2026' ? inC(await L22('council')) : null;
     if (!town) body.push(CMP() ? card('議會席次 2022 → 2026', null, pairBars(pairRows(council22, council))) : seatCard(council, '議會席次'));
     body.push(rs.length ? h('div', { class: 'grid g-2 section' }, rs.map((r) => card(distTitle(r.label, r), `應選 ${r.seats} 席${r.women ? `（婦女保障 ${r.women}）` : ''} · ${r.cands.length} 人參選`,
-      winnerList(r.cands, { prev: prevTag }), gap(10),
-      tableToggle(h('span'), table(raceCols(), r.cands.map((c) => ({ c, r }))), '全部候選人')))) : none('議員'));
+      winnerList(r.cands, { prev: prevTag })))) : none('議員'));
   }
 
   if (tab === 'township') {
@@ -1052,8 +1050,7 @@ views.county = async (params, arg) => {
     const rs = town ? rep.filter((r) => r.code === town) : rep;
     if (rs.length) body.push(seatCard(rs, '當選席次'), h('div', { class: 'grid g-2 section' }, rs.map((r) => card(
       `${r.dname}${r.label && r.label.startsWith('第') ? ` ${r.label}` : ''}`, `應選 ${r.seats} 席 · ${r.cands.length} 人參選`,
-      winnerList(r.cands, { prev: prevTag }), gap(10),
-      tableToggle(h('span'), table(raceCols(), r.cands.map((c) => ({ c, r }))), '全部候選人')))));
+      winnerList(r.cands, { prev: prevTag })))));
     else body.push(none('鄉鎮市民代表'));
   }
 

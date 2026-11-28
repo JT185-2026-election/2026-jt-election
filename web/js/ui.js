@@ -1,5 +1,5 @@
 // Small DOM + chart toolkit. All text goes in via textContent (data is untrusted).
-import { partyColor, partyShort, partyDarkText, partyText, fmt, pct, signed } from './data.js?v=20261129064939';
+import { partyColor, partyShort, partyDarkText, partyText, fmt, pct, signed } from './data.js?v=20261129065757';
 
 // ---- DOM helper -------------------------------------------------------------
 export function h(tag, attrs, ...kids) {
@@ -458,11 +458,22 @@ export function raceBars(cands, { top = 2, prev = false, showVotes = true } = {}
 export function winnerList(cands, { prev = false } = {}) {
   // rank = position by votes among ALL candidates (a 婦女保障 winner may rank below the seat count)
   const rankOf = (c) => 1 + cands.filter((x) => x.votes > c.votes).length;
-  return h('ul', { class: 'win-list' }, cands.filter((c) => c.elected).map((c) =>
-    h('li', null,
-      h('span', { class: 'rank', text: rankOf(c), title: `得票第 ${rankOf(c)} 名` }),
-      nameTag(c, { prev }),
-      h('span', { class: 'num muted small votes', text: `${fmt(c.votes)} 票` }))));
+  const row = (c) => h('li', null,
+    h('span', { class: 'rank', text: rankOf(c), title: `得票第 ${rankOf(c)} 名` }),
+    nameTag(c, { prev }),
+    h('span', { class: 'votes num' }, h('span', { text: `${fmt(c.votes)} 票` }), h('small', { text: pct(c.pct, 2) })));
+  const won = cands.filter((c) => c.elected), rest = cands.filter((c) => !c.elected);
+  const wonList = h('ul', { class: 'win-list' }, won.map(row));
+  if (!rest.length) return wonList;
+  const restList = h('ul', { class: 'win-list rest', hidden: true }, rest.map(row));
+  const label = `顯示其他 ${rest.length} 位候選人`;
+  const btn = h('button', { class: 'toggle-table', type: 'button', 'aria-expanded': 'false', text: label });
+  btn.addEventListener('click', () => {
+    restList.hidden = !restList.hidden;
+    btn.setAttribute('aria-expanded', String(!restList.hidden));
+    btn.textContent = restList.hidden ? label : `收合其他 ${rest.length} 位候選人`;
+  });
+  return h('div', null, wonList, restList, h('div', { style: { marginTop: '12px' } }, btn));
 }
 
 // ---- comparison charts ----------------------------------------------------------------------

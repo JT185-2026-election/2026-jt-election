@@ -492,7 +492,10 @@ div.race .race-meta { align-items: baseline; }
 
 .win-list li { justify-content: flex-start; align-items: center; }
 .win-list .rank { flex: none; min-width: 20px; text-align: right; font-size: 13px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
-.win-list .votes { margin-left: auto; white-space: nowrap; }
+.win-list .votes { margin-left: auto; white-space: nowrap; display: grid; justify-items: end; line-height: 1.35; font-size: 13px; color: var(--ink-2); }
+.win-list .votes small { font-size: 12px; color: var(--muted); }
+.win-list[hidden] { display: none; }
+.win-list.rest { margin-top: 2px; }
 
 @media (max-width: 1080px) {
   .topbar-inner > .yearsw { order: 1; margin-left: auto; }
