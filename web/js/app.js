@@ -2,11 +2,11 @@ import {
   LEVELS, META, loadMeta, load, loadAll, loadGeo, annotateReturning, coverageOf, completeTowns,
   partyTotals, foldParties, isFlip, partySwitch, partyColor, partyShort, partyOrder, winner, winners, margin, groupBy, sumTurnout,
   townPartyVotes, shareIn, countyName, districtName, raceTitle, fmt, pct, compact, signed,
-} from './data.js?v=20261129050651';
+} from './data.js?v=20261129055029';
 import {
-  h, chip, legend, segBar, hbars, stackRows, drawMap, table, card, kpi, segButtons, select, candList, raceBars, seatBars, gapBars,
-  nameTag, winnerList, delta, dnum, pairBars, dumbbell, dumbbellKey, swingFill, swingLegend,
-} from './ui.js?v=20261129050651';
+  h, chip, legend, segBar, hbars, stackRows, drawMap, table, card, kpi, segButtons, select, candList, raceBars, seatBars,
+  nameTag, winnerList, delta, pairBars, dumbbell, dumbbellKey, swingFill, swingLegend,
+} from './ui.js?v=20261129055029';
 
 const main = document.getElementById('main');
 const show = (...nodes) => main.replaceChildren(...nodes.flat(Infinity).filter((n) => n != null && n !== false));
@@ -124,6 +124,38 @@ async function compareSets(level) {
   return { now: now.filter(f), old: old.filter(f), towns };
 }
 
+/** big seat numbers (with change vs 2022 beside them) + this year's bar + a thin 2022 bar */
+function seatSummary(parts, parts22, { compactNums = false } = {}) {
+  const list = compactNums ? [...parts].sort((a, b) => b.value - a.value) : parts;
+  return h('div', null,
+    h('div', { class: `bignums${compactNums ? ' sm' : ''}` }, list.map((p) => h('div', { class: 'stat' },
+      h('span', { class: 'num-row' }, h('span', { class: 'hero-num', text: fmt(p.value) }), parts22 ? delta(p.value - (parts22.find((x) => x.party === p.party)?.value || 0)) : null),
+      chip(p.party, null, !compactNums)))),
+    segBar(parts),
+    parts22 ? h('div', { class: 'prev-bar' }, h('span', { class: 'small muted', text: '2022' }), segBar(parts22, { thin: true })) : null);
+}
+
+/** 縣市長 at a glance: seats, turnout, total votes per party */
+function mayorSummary(mayor, m22) {
+  const t = sumTurnout(mayor), t22 = m22 ? sumTurnout(m22) : null;
+  const votes = foldParties(partyTotals(mayor)).map((x) => ({ party: x.party, value: x.votes })).filter((p) => p.value);
+  const total = votes.reduce((a, p) => a + p.value, 0);
+  return h('div', null,
+    seatSummary(seatParts(mayor), m22 ? seatParts(m22) : null),
+    h('div', { class: 'kpis', style: { marginTop: '20px' } },
+      kpi('縣市長投票率', pct(t.turnout, 2), t22 ? `2022：${pct(t22.turnout, 2)}` : `${compact(t.ballots)} / ${compact(t.electors)} 選舉人`, t22 ? delta(t.turnout - t22.turnout, { d: 2 }) : null)),
+    h('div', { style: { marginTop: '22px' } },
+      h('div', { class: 'stat-label', style: { marginBottom: '6px' }, text: `縣市長各黨總得票（${compact(total)} 票）` }),
+      segBar(votes, { unit: '票', showPct: true }),
+      h('div', { style: { marginTop: '10px' } }, legend(partiesIn(votes)))));
+}
+
+/** closest / widest mayor races as a list; the winner's party colour sits beside the name */
+const marginList = (races, prefix = '') => h('ul', { class: 'margin-list' }, races.map((r) => h('li', null,
+  h('a', { class: 'ml-area', href: areaHref(r.county), text: r.name }),
+  h('span', { class: 'ml-name' }, h('i', { style: { background: partyColor(winner(r).party) }, title: partyShort(winner(r).party), role: 'img', 'aria-label': partyShort(winner(r).party) }), winner(r).name),
+  h('span', { class: 'ml-val num', text: `${prefix}${gapText(r)}` }))));
+
 const PAGE = 30;
 /** village chiefs as head-to-head cards. Returns {node, set(rows)}; where = which area prefix to show */
 function villageCards({ where = 'name', prev = false } = {}) {
@@ -182,36 +214,18 @@ views[''] = async () => {
   const geo = await loadGeo();
   const { mayor, council } = all;
   const mParts = seatParts(mayor);
-  const mParts22 = m22 ? seatParts(m22) : null;
-  const tAll = sumTurnout(mayor);
-  const t22 = m22 ? sumTurnout(m22) : null;
-  const mvParts = foldParties(partyTotals(mayor)).map((t) => ({ party: t.party, value: t.votes })).filter((p) => p.value);
-  const mvTotal = mvParts.reduce((s, p) => s + p.value, 0);
   const close = [...mayor].sort((a, b) => margin(a) - margin(b)).slice(0, 5);
   const prevBy = m22 ? Object.fromEntries(m22.map((r) => [r.county, r])) : {};
   const flips = m22 ? mayor.filter((r) => isFlip(prevBy[r.county], r)) : [];
   const switches = m22 ? mayor.filter((r) => partySwitch(prevBy[r.county], r)) : [];
 
   // ---- hero
-  const seatNum = (p) => {
-    const was = mParts22?.find((x) => x.party === p.party)?.value || 0;
-    return h('div', { class: 'stat' },
-      h('span', { class: 'num-row' }, h('span', { class: 'hero-num', text: p.value }), mParts22 ? delta(p.value - was) : null),
-      chip(p.party, null, true));
-  };
   const hero = card(null, null,
     h('p', { class: 'eyebrow', text: `${y} 直轄市長・縣市長` }),
-    h('div', { style: { display: 'flex', gap: '28px', alignItems: 'flex-end', flexWrap: 'wrap', margin: '6px 0 18px' } }, mParts.map(seatNum)),
-    segBar(mParts),
-    mParts22 ? h('div', { style: { marginTop: '8px', display: 'grid', gridTemplateColumns: '40px 1fr', gap: '8px', alignItems: 'center' } }, h('span', { class: 'small muted', text: '2022' }), segBar(mParts22, { thin: true })) : null,
-    h('div', { class: 'kpis', style: { marginTop: '20px' } },
-      kpi('縣市長投票率', pct(tAll.turnout, 2), t22 ? `2022：${pct(t22.turnout, 2)}` : `${compact(tAll.ballots)} / ${compact(tAll.electors)} 選舉人`, t22 ? delta(tAll.turnout - t22.turnout, { d: 2 }) : null)),
+    mayorSummary(mayor, m22),
     h('div', { style: { marginTop: '22px' } },
-      h('div', { class: 'stat-label', style: { marginBottom: '6px' }, text: `縣市長各黨總得票（${compact(mvTotal)} 票）` }),
-      segBar(mvParts, { unit: '票', showPct: true })),
-    h('div', { style: { marginTop: '22px' } },
-      h('div', { class: 'stat-label', style: { marginBottom: '8px' }, text: '差距最小的縣市長選戰' }),
-      gapBars(close.map((r) => ({ label: h('a', { href: areaHref(r.county), text: r.name }), sub: winner(r).name, text: `勝 ${gapText(r)}`, value: margin(r), color: partyColor(winner(r).party) })))),
+      h('div', { class: 'stat-label', style: { marginBottom: '4px' }, text: '差距最小的縣市長選戰' }),
+      marginList(close, '勝 ')),
   );
 
   // ---- map
@@ -237,28 +251,32 @@ views[''] = async () => {
     ? card('政黨輪替地圖', `${flips.length} 個縣市由不同政黨當選`, mapBox, flipLegend(partiesIn(mParts)))
     : card(`${y} 縣市長當選地圖`, null, mapBox, marginLegend(partiesIn(mParts)));
 
-  // ---- insights
-  const ins = [];
-  const li = (label, text) => h('li', null, h('span', null, h('b', { text: label }), text));
-  const seatTxt = (parts) => parts.map((p) => `${partyShort(p.party)} ${p.value} 席`).join('、');
-  ins.push(li('縣市長：', seatTxt(mParts) + (mParts22 ? `（2022：${seatTxt(mParts22)}）` : '')));
+  // ---- highlights, as blocks of numbers rather than sentences
+  const tiles = [];
   if (m22) {
-    ins.push(li(`政黨輪替 ${flips.length} 縣市：`, flips.length ? flips.map((r) => {
+    const flipTile = (r) => {
       const a = winner(prevBy[r.county]).party, b = winner(r).party, tip = `${r.name}：${partyShort(a)}→${partyShort(b)}`;
-      return h('span', { class: 'flip', title: tip, 'aria-label': tip },
-        h('i', { style: { background: partyColor(a) } }), h('span', { class: 'ar', text: '→' }), h('i', { style: { background: partyColor(b) } }), r.name);
-    }) : '無'));
-    if (switches.length) ins.push(li('同一人續任、黨籍變更：', switches.map((r) => `${r.name} ${winner(r).name}（${partyShort(winner(prevBy[r.county]).party)}→${partyShort(winner(r).party)}）`).join('、')));
+      return h('a', { class: 'flip-tile', href: areaHref(r.county), title: tip, 'aria-label': tip },
+        h('span', { class: 'flip' }, h('i', { style: { background: partyColor(a) } }), h('span', { class: 'ar', text: '→' }), h('i', { style: { background: partyColor(b) } })), h('span', { text: r.name }));
+    };
+    tiles.push(card('政黨輪替', null,
+      h('div', { class: 'num-row', style: { marginBottom: '12px' } }, h('span', { class: 'hero-num', text: flips.length }), h('span', { class: 'ink2', text: '個縣市' })),
+      h('div', { class: 'flip-grid' }, flips.map(flipTile)),
+      h('div', { style: { marginTop: '12px' } }, legend([...new Set(flips.flatMap((r) => [winner(prevBy[r.county]).party, winner(r).party]))].sort(partyOrder))),
+      switches.length ? h('div', { class: 'switch-list' }, h('h3', { text: '同一人續任、黨籍變更' }),
+        switches.map((r) => h('a', { class: 'switch-row', href: areaHref(r.county) },
+          h('span', null, h('b', { text: winner(r).name }), h('span', { class: 'muted small', text: `　${r.name}` })),
+          h('span', { class: 'switch-parties' }, chip(winner(prevBy[r.county]).party), h('span', { class: 'muted', text: '→' }), chip(winner(r).party))))) : null));
   }
-  const c0 = close[0];
-  ins.push(li('最接近的一戰：', `${c0.name}，${winner(c0).name}（${partyShort(winner(c0).party)}）以 ${margin(c0).toFixed(2)} 個百分點險勝 ${c0.cands[1]?.name || ''}`));
-  const cp = seatParts(council), cp22 = c22 ? seatParts(c22) : null;
-  ins.push(li('議員：', [cp.filter((p) => p.party !== '其他政黨').slice(0, 4).map((p, i) => {
-    const w = cp22?.find((x) => x.party === p.party)?.value;
-    return [i ? '、' : null, `${partyShort(p.party)} ${p.value} 席`, w != null ? [' ', dnum(p.value - w)] : null];
-  }), cp22 ? '' : null]));
+  const side = [];
+  side.push(card('議員席次', null, seatSummary(seatParts(council), c22 ? seatParts(c22) : null, { compactNums: true })));
   const tRank = [...mayor].sort((a, b) => b.turnout.turnout - a.turnout.turnout);
-  ins.push(li('投票率：', [`縣市長選舉 ${pct(tAll.turnout, 2)}`, t22 ? [' ', dnum(tAll.turnout - t22.turnout, { d: 2 }), `（2022 ${pct(t22.turnout, 2)}）`] : null, `；最高 ${tRank[0].name} ${pct(tRank[0].turnout.turnout)}，最低 ${tRank.at(-1).name} ${pct(tRank.at(-1).turnout.turnout)}`]));
+  const turnoutTile = (label, r) => {
+    const old = prevBy[r.county]?.turnout?.turnout;
+    return kpi(`${label}：${r.name}`, pct(r.turnout.turnout), old != null ? `2022：${pct(old)}` : null, old != null ? delta(r.turnout.turnout - old, { d: 1 }) : null);
+  };
+  side.push(card('各縣市投票率', null, h('div', { class: 'kpis two' }, turnoutTile('最高', tRank[0]), turnoutTile('最低', tRank.at(-1)))));
+  tiles.push(h('div', { class: 'grid', style: { alignContent: 'start' } }, side));
 
   // ---- levels
   const sets = CMP() ? await Promise.all(LEVELS.map((l) => compareSets(l.key))) : null;
@@ -297,7 +315,7 @@ views[''] = async () => {
   show(
     pageHead(y === '2022' ? '111年地方公職人員選舉 · 2022.11.26' : '115年地方公職人員選舉 · 2026.11.28', '開票結果總覽'),
     coverage(LEVELS.map((l) => l.key), { compare: CMP() }),
-    section('重點摘要', y === '2026' ? '含與 2022 年的比較' : null, card(null, null, h('ul', { class: 'insights' }, ins))),
+    section('重點摘要', y === '2026' ? '含與 2022 年的比較' : null, h('div', { class: tiles.length > 1 ? 'grid g-2' : 'grid' }, tiles)),
     h('div', { class: 'grid g-5-7 section' }, hero, mapCard),
     section('各層級當選席次', CMP() ? '粗條：2026，細條：2022' : null, card(null, null, legend(allParties), gap(), h('div', { class: 'grid', style: { gap: '20px' } }, levelBlocks))),
     section('政黨 × 選舉層級', CMP() ? '數字為 2026 席次，箭頭為與 2022 相比的增減' : null, h('div', { class: 'card flush' }, matrix)),
@@ -327,13 +345,6 @@ views.mayor = async () => {
   });
 
   const ranked = [...mayor].sort((a, b) => margin(b) - margin(a));
-  const marginChart = gapBars(ranked.map((r) => ({
-    label: h('a', { href: areaHref(r.county), text: r.name }), sub: winner(r).name, text: gapText(r), value: margin(r), color: partyColor(winner(r).party),
-  })));
-  const marginTable = table([{ key: 'n', label: '縣市', render: (r) => countyLink(r.county) }, { key: 'w', label: '當選人', render: (r) => nameTag(winner(r)) }, { key: 'm', label: '差距', align: 'r', render: (r) => gapText(r) }], ranked);
-
-  const vParts = foldParties(partyTotals(mayor)).map((t) => ({ party: t.party, value: t.votes }));
-  const vTotal = vParts.reduce((s, p) => s + p.value, 0);
 
   let cmpBlock = null;
   if (CMP()) {
@@ -399,9 +410,8 @@ views.mayor = async () => {
     h('div', { class: 'grid g-7-5' },
       CMP() ? card('政黨輪替地圖', null, mapBox, flipLegend(partiesIn(parts))) : card('當選政黨地圖', null, mapBox, marginLegend(partiesIn(parts))),
       h('div', { class: 'grid' },
-        card('席次', null, segBar(parts), h('div', { style: { marginTop: '10px' } }, legend(partiesIn(parts)))),
-        card('各黨縣市長總得票', `22 縣市合計 ${compact(vTotal)} 票`, segBar(vParts, { unit: '票', showPct: true }), h('div', { style: { marginTop: '10px' } }, legend(partiesIn(vParts)))),
-        card('勝選差距排行', '當選人領先次高票的票數與得票率差', tableToggle(marginChart, marginTable)))),
+        card('席次與總得票', null, mayorSummary(mayor, m22)),
+        card('勝選差距排行', '當選人領先次高票的票數與得票率差', marginList(ranked)))),
     cmpBlock,
     section('各縣市結果', null, mFilters, cards),
     section('全部候選人', null, h('div', { class: 'card flush' }, candTable)),

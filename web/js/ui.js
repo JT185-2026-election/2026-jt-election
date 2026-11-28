@@ -1,5 +1,5 @@
 // Small DOM + chart toolkit. All text goes in via textContent (data is untrusted).
-import { partyColor, partyShort, partyDarkText, partyText, fmt, pct, signed } from './data.js?v=20261129050651';
+import { partyColor, partyShort, partyDarkText, partyText, fmt, pct, signed } from './data.js?v=20261129055029';
 
 // ---- DOM helper -------------------------------------------------------------
 export function h(tag, attrs, ...kids) {
@@ -237,14 +237,6 @@ export function seatBars(parts) {
   })));
 }
 
-/** two-line rows: label + detail on top, full-width bar below. rows: [{label, sub, text, value, color}] */
-export function gapBars(rows) {
-  const max = Math.max(...rows.map((r) => r.value), 0.01);
-  return h('div', { class: 'gapbars' }, rows.map((r) => h('div', { class: 'gb' },
-    h('div', { class: 'gb-head' }, h('span', { class: 'gb-lab' }, r.label, h('span', { class: 'muted small', text: r.sub })), h('span', { class: 'gb-val num', text: r.text })),
-    h('div', { class: 'gb-track' }, h('div', { class: 'gb-bar', style: { width: `${(r.value / max) * 100}%`, background: r.color } })))));
-}
-
 // ---- dot grid (one dot per seat) --------------------------------------------------
 export function seatDots(parts) {
   const wrap = h('div', { class: 'dots', role: 'img' });
@@ -475,7 +467,7 @@ export function winnerList(cands, { prev = false } = {}) {
 // ---- comparison charts ----------------------------------------------------------------------
 /** delta text with arrow, ink colored (never status-colored: a party gain isn't "good") */
 export const delta = (n, { d = 0, unit = '' } = {}) =>
-  h('span', { class: `delta ${n > 0 ? 'up' : n < 0 ? 'down' : 'flat'}`, text: `${n > 0 ? '▲' : n < 0 ? '▼' : '–'} ${signed(n, d).replace(/^[▲▼]/, '')}${unit}` });
+  h('span', { class: `delta ${n > 0 ? 'up' : n < 0 ? 'down' : 'flat'}`, text: signed(n, d).replace(/^([▲▼])/, '$1 ') + unit });
 
 /** colored change number (up = red, down = green); paren wraps in full-width parentheses */
 export const dnum = (n, { d = 0, unit = '', paren = false } = {}) => {
