@@ -1,0 +1,13 @@
+# 原始抓取資料（可由 scraper 重新產生，體積大）
+data/raw/
+data/cec2022/
+*.zip
+
+# 本機工具設定
+.claude/
+.DS_Store
+__pycache__/
+*.pyc
+
+# 中選會網站自己的程式碼（不重新散布；需要時依 README 下載）
+scraper/vendor/
