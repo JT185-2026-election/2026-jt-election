@@ -2,11 +2,11 @@ import {
   LEVELS, META, loadMeta, load, loadAll, loadGeo, annotateReturning, coverageOf, completeTowns,
   partyTotals, foldParties, isFlip, partySwitch, partyColor, partyShort, partyOrder, winner, winners, margin, groupBy, sumTurnout,
   townPartyVotes, shareIn, countyName, districtName, raceTitle, fmt, pct, compact, signed,
-} from './data.js?v=20261129055029';
+} from './data.js?v=20261129060046';
 import {
   h, chip, legend, segBar, hbars, stackRows, drawMap, table, card, kpi, segButtons, select, candList, raceBars, seatBars,
   nameTag, winnerList, delta, pairBars, dumbbell, dumbbellKey, swingFill, swingLegend,
-} from './ui.js?v=20261129055029';
+} from './ui.js?v=20261129060046';
 
 const main = document.getElementById('main');
 const show = (...nodes) => main.replaceChildren(...nodes.flat(Infinity).filter((n) => n != null && n !== false));
@@ -25,7 +25,7 @@ const L22 = (level) => load(level, '2022');
 const go = (hash) => { location.hash = hash; };
 const link = (href, text) => h('a', { href, text });
 const countyLink = (code) => link(`#/county/${code}`, countyName(code));
-const partyLink = (p) => (p === '其他政黨' ? chip(p, '其他政黨') : h('a', { href: `#/party/${encodeURIComponent(p)}`, style: { textDecoration: 'none' } }, chip(p)));
+const partyLink = (p) => (p === '其他政黨' ? chip(p) : h('a', { href: `#/party/${encodeURIComponent(p)}`, style: { textDecoration: 'none' } }, chip(p)));
 /** county page link; v = which election tab (defaults to 縣市長), town = 鄉鎮市區 filter */
 const areaHref = (county, town, v, n) => {
   const q = [v ? `v=${v}` : '', town ? `t=${town}` : '', n ? `n=${n}` : ''].filter(Boolean).join('&');
@@ -375,7 +375,7 @@ views.mayor = async () => {
       raceBars(r.cands, { prev: y === '2026' }),
       h('div', { class: 'race-meta' },
         h('span', { text: old ? `2022 ${winner(old).name}（${partyShort(winner(old).party)}）` : `投票率 ${pct(r.turnout.turnout, 1)}` }),
-        h('a', { href: areaHref(r.county), text: '看細節 →' })));
+        h('a', { href: areaHref(r.county), text: '看詳情 →' })));
   };
   const mSorts = {
     name: (a, b) => META.counties.findIndex((c) => c.code === a.county) - META.counties.findIndex((c) => c.code === b.county),
@@ -614,7 +614,7 @@ views.township = async (params) => {
       raceBars(r.cands, { prev: y === '2026' }),
       h('div', { class: 'race-meta' },
         h('span', { text: old?.cands?.length ? `2022 ${winner(old).name}（${partyShort(winner(old).party)}）` : `投票率 ${pct(r.turnout?.turnout, 1)}` }),
-        h('a', { href, text: '看細節 →' })));
+        h('a', { href, text: '看詳情 →' })));
   };
   const cIdx = (r) => META.counties.findIndex((c) => c.code === r.county);
   const tSorts = {
@@ -792,7 +792,8 @@ views.party = async (params, arg) => {
       h('a', { class: 'card party-card', href: `#/party/${encodeURIComponent(t.party)}` },
         h('div', { class: 'top' }, h('i', { style: { background: partyColor(t.party) } }), h('h3', { text: t.party })),
         h('div', { style: { display: 'flex', alignItems: 'baseline', gap: '6px', flexWrap: 'wrap' } }, h('span', { class: 'stat-value', text: fmt(t.seats) }), h('span', { class: 'muted small', text: `席 / ${fmt(t.cands)} 人參選` }), tot22 ? delta(t.seats - (tot22[t.party] || 0)) : null),
-        h('div', { class: 'small ink2', text: LEVELS.filter((l) => t.by[l.key]).map((l) => `${l.name} ${t.by[l.key]}`).join(' · ') }))));
+        h('div', { class: 'small ink2', text: LEVELS.filter((l) => t.by[l.key]).map((l) => `${l.name} ${t.by[l.key]}`).join(' · ') }),
+        h('div', { class: 'card-cue', text: '看詳情 →' }))));
     show(
       pageHead(`${y} 政黨分析`, '各政黨表現'),
       coverage(LEVELS.map((l) => l.key), { compare: CMP() }),
@@ -886,7 +887,8 @@ views.county = async (params, arg) => {
         h('div', { class: 'race-top' }, h('h3', { text: c.name }), h('span', { class: 'tag', text: { CM: '直轄市', CO: '縣', CI: '市' }[c.kind] })),
         h('div', { class: 'race-win' }, h('span', { class: 'small muted', text: '首長' }), nameTag(w), CMP() && isFlip(old, m) ? h('span', { class: 'tag new', text: '輪替' }) : null),
         h('div', { class: 'small muted', style: { marginBottom: '4px' }, text: `議會 ${cp.reduce((s, p) => s + p.value, 0)} 席` }),
-        segBar(cp, { thin: true }));
+        segBar(cp, { thin: true }),
+        h('div', { class: 'card-cue', text: '看詳情 →' }));
     };
     const info = META.counties.map((c) => {
       const m = all.mayor.find((r) => r.county === c.code);

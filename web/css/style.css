@@ -579,3 +579,8 @@ div.race .race-meta { align-items: baseline; }
 .switch-parties { display: inline-flex; align-items: center; gap: 6px; }
 .kpis.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .kpis.two .stat-value { font-size: 24px; }
+
+/* "tap to open" cue on cards that are links as a whole */
+.card-cue { margin-top: 10px; text-align: right; font-size: 13px; font-weight: 600; color: var(--accent); }
+.party-card .card-cue { margin-top: auto; }
+a.race:hover .card-cue, a.party-card:hover .card-cue { text-decoration: underline; }

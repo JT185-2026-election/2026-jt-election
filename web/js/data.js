@@ -18,7 +18,7 @@ const PARTY = {
   新黨: { key: 'np', short: '新黨' },
   無黨籍: { key: 'ind', short: '無黨籍' },
   其他候選人: { key: 'rest', short: '其他候選人' },
-  其他政黨: { key: 'other', short: '其他政黨' },
+  其他政黨: { key: 'other', short: '其他' },
 };
 export const MAJOR = ['中國國民黨', '民主進步黨', '台灣民眾黨', '時代力量', '新黨', '無黨籍'];
 export const partyKey = (p) => (PARTY[p] ? PARTY[p].key : 'other');
