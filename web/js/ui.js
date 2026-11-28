@@ -1,5 +1,5 @@
 // Small DOM + chart toolkit. All text goes in via textContent (data is untrusted).
-import { partyColor, partyShort, partyDarkText, partyText, fmt, pct, signed } from './data.js?v=202611290404';
+import { partyColor, partyShort, partyDarkText, partyText, fmt, pct, signed } from './data.js?v=20261129041035';
 
 // ---- DOM helper -------------------------------------------------------------
 export function h(tag, attrs, ...kids) {
@@ -276,7 +276,7 @@ export function table(cols, rows, { pageSize = 0, initialSort, rowClass } = {}) 
 
 // ---- misc ----------------------------------------------------------------------------
 export const card = (title, sub, ...body) =>
-  h('section', { class: 'card' }, (title || sub) ? h('div', { class: 'card-head' }, h('div', null, title ? h('h2', { text: title }) : null, sub ? h('p', { text: sub }) : null)) : null, ...body);
+  h('section', { class: 'card' }, (title || sub) ? h('div', { class: 'card-head' }, h('div', null, title ? h('h2', null, title) : null, sub ? h('p', { text: sub }) : null)) : null, ...body);
 
 export const kpi = (label, value, sub) =>
   h('div', { class: 'kpi stat' }, h('span', { class: 'stat-label', text: label }), h('span', { class: 'stat-value', text: value }), sub ? (typeof sub === 'string' ? h('span', { class: 'stat-sub', text: sub }) : h('span', { class: 'stat-sub' }, sub)) : null);
@@ -369,8 +369,13 @@ export function raceBars(cands, { top = 2, prev = false, showVotes = true } = {}
 
 /** Compact list of elected people, e.g. a council constituency's winners */
 export function winnerList(cands, { prev = false } = {}) {
+  // rank = position by votes among ALL candidates (a 婦女保障 winner may rank below the seat count)
+  const rankOf = (c) => 1 + cands.filter((x) => x.votes > c.votes).length;
   return h('ul', { class: 'win-list' }, cands.filter((c) => c.elected).map((c) =>
-    h('li', null, nameTag(c, { prev }), h('span', { class: 'num muted small', text: `${fmt(c.votes)} 票` }))));
+    h('li', null,
+      h('span', { class: 'rank', text: rankOf(c), title: `得票第 ${rankOf(c)} 名` }),
+      nameTag(c, { prev }),
+      h('span', { class: 'num muted small votes', text: `${fmt(c.votes)} 票` }))));
 }
 
 // ---- comparison charts ----------------------------------------------------------------------

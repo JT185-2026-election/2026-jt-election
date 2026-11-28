@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=202611290404" />
+  <link rel="stylesheet" href="css/style.css?v=20261129041035" />
   <script>
     try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
   </script>
@@ -21,6 +21,11 @@
         <span class="brand-mark" aria-hidden="true"></span>
         <span class="brand-text"><b>2026 地方選舉</b><small>開票結果分析</small></span>
       </a>
+      <div class="yearsw" id="yearSwitch" role="group" aria-label="選擇年份">
+        <button type="button" data-year="2026" aria-pressed="true">2026</button>
+        <button type="button" data-year="2022" aria-pressed="false">2022</button>
+        <button type="button" data-year="cmp" aria-pressed="false">比較</button>
+      </div>
       <nav class="nav" id="nav" aria-label="主要導覽">
         <a href="#/" data-route="">總覽</a>
         <a href="#/mayor" data-route="mayor">縣市長</a>
@@ -32,11 +37,6 @@
         <a href="#/county" data-route="county">縣市</a>
       </nav>
       <div class="topbar-tools">
-        <div class="yearsw" id="yearSwitch" role="group" aria-label="選擇年份">
-          <button type="button" data-year="2026" aria-pressed="true">2026</button>
-          <button type="button" data-year="2022" aria-pressed="false">2022</button>
-          <button type="button" data-year="cmp" aria-pressed="false">比較</button>
-        </div>
         <form class="search" id="searchForm" role="search">
           <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
           <input id="searchInput" type="search" placeholder="搜尋候選人" aria-label="搜尋候選人姓名" autocomplete="off" />
@@ -62,6 +62,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
-  <script type="module" src="js/app.js?v=202611290404"></script>
+  <script type="module" src="js/app.js?v=20261129041035"></script>
 </body>
 </html>

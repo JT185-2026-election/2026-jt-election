@@ -5,7 +5,7 @@ from datetime import datetime
 from pathlib import Path
 
 WEB = Path(__file__).resolve().parent.parent / 'web'
-ver = datetime.now().strftime('%Y%m%d%H%M')
+ver = datetime.now().strftime('%Y%m%d%H%M%S')
 pat = re.compile(r'(\.(?:js|css))\?v=[0-9A-Za-z]+')
 
 for f in [WEB / 'index.html', *sorted((WEB / 'js').glob('*.js'))]:

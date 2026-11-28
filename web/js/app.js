@@ -2,11 +2,11 @@ import {
   LEVELS, META, loadMeta, load, loadAll, loadGeo, annotateReturning, coverageOf, completeTowns,
   partyTotals, foldParties, isFlip, partySwitch, partyColor, partyShort, partyOrder, winner, winners, margin, groupBy, sumTurnout,
   townPartyVotes, shareIn, countyName, districtName, raceTitle, fmt, pct, compact, signed,
-} from './data.js?v=202611290404';
+} from './data.js?v=20261129041035';
 import {
   h, chip, legend, segBar, hbars, stackRows, seatDots, drawMap, table, card, kpi, segButtons, select, candList, raceBars,
   nameTag, winnerList, delta, dnum, pairBars, dumbbell, dumbbellKey, swingFill, swingLegend,
-} from './ui.js?v=202611290404';
+} from './ui.js?v=20261129041035';
 
 const main = document.getElementById('main');
 const show = (...nodes) => main.replaceChildren(...nodes.flat(Infinity).filter((n) => n != null && n !== false));
@@ -39,6 +39,8 @@ function pageHead(eyebrow, title, lede, right) {
     h('div', { class: 'hub-sel' }, modeNote(), right || null));
 }
 const section = (title, sub, ...body) => h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', { text: title }), sub ? h('p', { text: sub }) : null), ...body);
+/** card title "第N選舉區" followed by the districts it covers */
+const distTitle = (label, r) => [label, h('span', { class: 'card-dist', text: distList(r) })];
 /** district list for a constituency; long lists (indigenous seats) collapse to a count */
 const distList = (r) => { const d = (r.districts || []).map((x) => x.name); return d.length > 6 ? `涵蓋 ${d.length} 個行政區` : d.join('、'); };
 const gap = (px = 14) => h('div', { style: { height: `${px}px` } });
@@ -191,8 +193,8 @@ views[''] = async () => {
     onClick: (code) => go(areaHref(code)),
   });
   const mapCard = CMP()
-    ? card('政黨輪替地圖', `${flips.length} 個縣市由不同政黨當選；點擊縣市看細節`, mapBox, flipLegend(partiesIn(mParts)))
-    : card(`${y} 縣市長當選地圖`, '顏色＝當選人政黨，深淺＝勝選差距；點擊縣市看細節', mapBox, marginLegend(partiesIn(mParts)));
+    ? card('政黨輪替地圖', `${flips.length} 個縣市由不同政黨當選`, mapBox, flipLegend(partiesIn(mParts)))
+    : card(`${y} 縣市長當選地圖`, null, mapBox, marginLegend(partiesIn(mParts)));
 
   // ---- insights
   const ins = [];
@@ -252,12 +254,12 @@ views[''] = async () => {
   ], prow, { initialSort: { key: 'total', dir: -1 } });
 
   show(
-    pageHead(y === '2022' ? '111年地方公職人員選舉 · 2022.11.26' : '115年地方公職人員選舉 · 2026.11.28', '開票結果總覽', '縣市長、議員、鄉鎮市長、鄉鎮市民代表、村里長五類選舉的當選結果。想看自己住的地方？到「縣市」選擇鄉鎮市區。'),
+    pageHead(y === '2022' ? '111年地方公職人員選舉 · 2022.11.26' : '115年地方公職人員選舉 · 2026.11.28', '開票結果總覽'),
     coverage(LEVELS.map((l) => l.key), { compare: CMP() }),
     section('重點摘要', y === '2026' ? '含與 2022 年的比較' : null, card(null, null, h('ul', { class: 'insights' }, ins))),
     h('div', { class: 'grid g-5-7 section' }, hero, mapCard),
-    section('各層級當選席次', CMP() ? '粗條：2026，細條：2022' : '依政黨，滑過色塊看席次與占比', card(null, null, legend(allParties), gap(), h('div', { class: 'grid', style: { gap: '20px' } }, levelBlocks))),
-    section('政黨 × 選舉層級', CMP() ? '數字為 2026 席次，箭頭為與 2022 相比的增減' : '點政黨名稱看政黨分析；點欄位排序', h('div', { class: 'card flush' }, matrix)),
+    section('各層級當選席次', CMP() ? '粗條：2026，細條：2022' : null, card(null, null, legend(allParties), gap(), h('div', { class: 'grid', style: { gap: '20px' } }, levelBlocks))),
+    section('政黨 × 選舉層級', CMP() ? '數字為 2026 席次，箭頭為與 2022 相比的增減' : null, h('div', { class: 'card flush' }, matrix)),
   );
 };
 
@@ -342,7 +344,7 @@ views.mayor = async () => {
     mCount.textContent = `顯示 ${rows.length} / ${mayor.length} 縣市`;
   };
   renderCards();
-  const mFilters = h('div', { class: 'filters' },
+  const mFilters = h('div', { class: 'filters sticky' },
     h('label', { text: '縣市' }),
     select([{ value: '', label: '全部縣市' }, ...META.counties.map((c) => ({ value: c.code, label: c.name }))], '', (v) => { mState.county = v; renderCards(); }, '篩選縣市'),
     h('label', { text: '排序' }),
@@ -356,15 +358,15 @@ views.mayor = async () => {
   ], mayor.flatMap((r) => r.cands.map((c) => ({ r, c }))), { pageSize: 25, initialSort: { key: 'votes', dir: -1 } });
 
   show(
-    pageHead(`${y} 直轄市長・縣市長`, '22 縣市首長選舉', parts.map((p) => `${partyShort(p.party)} ${p.value} 席`).join('、') + (CMP() ? '。地圖實色為政黨輪替的縣市。' : '。地圖深淺代表勝選差距。')),
+    pageHead(`${y} 直轄市長・縣市長`, '22 縣市首長選舉'),
     h('div', { class: 'grid g-7-5' },
-      CMP() ? card('政黨輪替地圖', '點擊縣市看細節', mapBox, flipLegend(partiesIn(parts))) : card('當選政黨地圖', '點擊縣市看鄉鎮市區得票分布', mapBox, marginLegend(partiesIn(parts))),
+      CMP() ? card('政黨輪替地圖', null, mapBox, flipLegend(partiesIn(parts))) : card('當選政黨地圖', null, mapBox, marginLegend(partiesIn(parts))),
       h('div', { class: 'grid' },
         card('席次', null, segBar(parts), h('div', { style: { marginTop: '10px' } }, legend(partiesIn(parts)))),
         card('各黨縣市長總得票', `22 縣市合計 ${compact(vTotal)} 票`, segBar(vParts, { unit: '票', showPct: true }), h('div', { style: { marginTop: '10px' } }, legend(partiesIn(vParts)))),
         card('勝選差距排行', '當選人與次高票得票率差（百分點）', tableToggle(marginChart, marginTable)))),
     cmpBlock,
-    section('各縣市結果', '點縣市名稱看該縣市所有選舉', mFilters, cards),
+    section('各縣市結果', null, mFilters, cards),
     section('全部候選人', null, h('div', { class: 'card flush' }, candTable)),
   );
 };
@@ -389,11 +391,11 @@ views.council = async (params) => {
   const returning = y === '2026' ? won.filter((c) => c.won22).length : null;
   const tn = sumTurnout(races), tn22 = races22 ? sumTurnout(races22) : null;
 
-  const filters = h('div', { class: 'filters' },
+  const filters = h('div', { class: 'filters sticky' },
     h('label', { text: '縣市' }),
     select([{ value: '', label: '全國' }, ...META.counties.map((c) => ({ value: c.code, label: c.name }))], sel, (v) => go(v ? `#/council?c=${v}` : '#/council'), '選擇縣市'),
     sel ? h('label', { text: '行政區' }) : null,
-    sel ? select([{ value: '', label: '全部選舉區' }, ...Object.entries(META.districts[sel] || {}).sort().map(([k, v]) => ({ value: k, label: v }))], town, (v) => go(`#/council?c=${sel}${v ? `&t=${v}` : ''}`), '選擇行政區') : null);
+    sel ? select([{ value: '', label: '全部行政區' }, ...Object.entries(META.districts[sel] || {}).sort().map(([k, v]) => ({ value: k, label: v }))], town, (v) => go(`#/council?c=${sel}${v ? `&t=${v}` : ''}`), '選擇行政區') : null);
 
   const vs = h('div', { class: 'grid', style: { gap: '12px' } },
     ...totals.filter((t) => t.cands > 0 && (t.seats > 0 || t.votes / allVotes > 0.005)).map((t) => {
@@ -463,7 +465,7 @@ views.council = async (params) => {
     const covers = (r) => !!town && (r.districts || []).some((d) => d.code === town);
     const ordered = [...races].sort((a, b) => (covers(b) - covers(a)) || ((a.kind !== 'general') - (b.kind !== 'general')) || a.y.localeCompare(b.y));
     const cardOf = new Map(ordered.map((r) => {
-      const c = card(r.label, `應選 ${r.seats} 席${r.women ? `（婦女保障 ${r.women}）` : ''} · ${r.cands.length} 人參選 · ${distList(r)}`,
+      const c = card(distTitle(r.label, r), `應選 ${r.seats} 席${r.women ? `（婦女保障 ${r.women}）` : ''} · ${r.cands.length} 人參選`,
         segBar(seatParts([r])), gap(12),
         winnerList(r.cands, { prev: y === '2026' }), gap(10),
         tableToggle(h('span'), table(raceCols(), r.cands.map((cc) => ({ c: cc, r }))), '全部候選人'));
@@ -479,16 +481,20 @@ views.council = async (params) => {
       dCount.textContent = `顯示 ${rows.length} / ${ordered.length} 選舉區`;
     };
     renderDetail('');
-    const dFilters = h('div', { class: 'filters' },
+    filters.append(
       h('label', { text: '選舉區' }),
-      select([{ value: '', label: '全部選舉區' }, ...[...new Set(ordered.map((r) => r.label))].map((l) => ({ value: l, label: l }))], '', renderDetail, '篩選選舉區'),
-      dCount);
-    detail = section(`${countyName(sel)} 各選舉區當選名單`, town ? `已選 ${districtName(sel, town)}：涵蓋此區的選舉區排在最前並以外框標示` : '圈選章＝當選；名字顏色＝政黨',
-      dFilters, dGrid);
+      select([{ value: '', label: '所有選舉區' }, ...[...new Set(ordered.map((r) => r.label))].map((l) => ({ value: l, label: l }))], '', (v) => {
+        renderDetail(v);
+        detail.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, '篩選選舉區'));
+    detail = section(`${countyName(sel)} 各選舉區當選名單`, town ? `已選 ${districtName(sel, town)}` : null,
+      dCount,
+      dGrid);
+    detail.classList.add('anchor-target');
   }
 
   show(
-    pageHead(`${y} 直轄市議員・縣市議員`, sel ? `${countyName(sel)} 議員選舉` : '議員選舉', sel ? '點地圖上的行政區，或用上方選單，直接跳到該區的當選名單。' : '席次、得票率與席次率、各縣市組成與鄉鎮市區得票地圖；點地圖直接看該區當選名單。'),
+    pageHead(`${y} 直轄市議員・縣市議員`, sel ? `${countyName(sel)} 議員選舉` : '議員選舉'),
     coverage(['council']),
     filters,
     h('div', { class: 'kpis' },
@@ -500,8 +506,8 @@ views.council = async (params) => {
       CMP() ? card('席次 2022 → 2026', null, pairBars(pairRows(races22, races))) : card('席次分布', '一點＝一席', segBar(parts), gap(), seatDots(parts), gap(12), legend(partiesIn(parts))),
       CMP() ? card('得票率 2022 → 2026', null, pairBars(pairRows(races22, races, 'votes', true), { unit: '%', d: 1, fmtV: (v) => v.toFixed(1) })) : card('得票率 vs 席次率', '同一政黨的兩條線：上＝得票率、下＝席次率', vs)),
     h('div', { class: 'grid g-7-5 section' },
-      card(CMP() ? '鄉鎮市區得票率變化' : '鄉鎮市區議員得票率', CMP() ? '點擊行政區 → 該區當選名單。議員得票率也受各黨提名人數影響，解讀時請留意' : '點擊行政區 → 該區的議員當選名單', h('div', { style: { marginBottom: '10px' } }, mapPicker), mapBox, shareLegend),
-      sel ? card('高票前 15 名', null, topChart) : CMP() ? card('各縣市席次變化', '數字為 2026 席次，箭頭為增減', changeTable) : card('各縣市議會組成', '點縣市名稱看各選舉區', stackRows(compRows))),
+      card(CMP() ? '鄉鎮市區得票率變化' : '鄉鎮市區議員得票率', CMP() ? '議員得票率也受各黨提名人數影響，解讀時請留意' : null, h('div', { style: { marginBottom: '10px' } }, mapPicker), mapBox, shareLegend),
+      sel ? card('高票前 15 名', null, topChart) : CMP() ? card('各縣市席次變化', '數字為 2026 席次，箭頭為增減', changeTable) : card('各縣市議會組成', null, stackRows(compRows))),
     sel ? null : section('全國高票前 15 名', null, card(null, null, topChart)),
     detail,
   );
@@ -581,7 +587,7 @@ views.township = async (params) => {
   renderCards();
   const townSel = select([{ value: '', label: '全部鄉鎮市區' }, ...(sel ? [...races].sort(tSorts.name).map((r) => ({ value: r.code, label: r.name })) : [])], '', (v) => { tState.town = v; renderCards(); }, '篩選鄉鎮市區');
   townSel.disabled = !sel;
-  const tFilters = h('div', { class: 'filters' },
+  const tFilters = h('div', { class: 'filters sticky' },
     h('label', { text: '縣市' }),
     select([{ value: '', label: '全國' }, ...counties.map((c) => ({ value: c, label: countyName(c) }))], sel, (v) => go(v ? `#/township?c=${v}` : '#/township'), '選擇縣市'),
     h('label', { text: '鄉鎮市區' }),
@@ -591,7 +597,7 @@ views.township = async (params) => {
     tCount);
 
   show(
-    pageHead(`${y} 鄉鎮市長・直轄市原住民區長`, sel ? `${countyName(sel)} 鄉鎮市長` : '鄉鎮市長選舉', '直轄市的一般區長為官派（地圖灰色）。點地圖看該鄉鎮的所有選舉結果。'),
+    pageHead(`${y} 鄉鎮市長・直轄市原住民區長`, sel ? `${countyName(sel)} 鄉鎮市長` : '鄉鎮市長選舉'),
     coverage(['township']),
     h('div', { class: 'kpis' },
       kpi('當選席次', fmt(races.length), null),
@@ -599,11 +605,11 @@ views.township = async (params) => {
       kpi('同額競選', fmt(uncontested), `占 ${pct((uncontested / races.length) * 100)}`),
       t22 ? kpi('政黨輪替', fmt(flips.length), '與 2022 當選人政黨不同') : kpi('平均投票率', pct(sumTurnout(races).turnout, 2), null)),
     h('div', { class: 'grid g-7-5 section' },
-      CMP() ? card('政黨輪替地圖', '實色＝政黨輪替', mapBox, flipLegend(partiesIn(parts))) : card('當選政黨地圖', '深淺＝勝選差距', mapBox, marginLegend(partiesIn(parts))),
+      CMP() ? card('政黨輪替地圖', null, mapBox, flipLegend(partiesIn(parts))) : card('當選政黨地圖', null, mapBox, marginLegend(partiesIn(parts))),
       h('div', { class: 'grid' },
         CMP() ? card('席次 2022 → 2026', null, pairBars(pairRows(sel ? t22.filter((r) => r.county === sel) : t22, races))) : card('席次', null, segBar(parts), h('div', { style: { marginTop: '10px' } }, legend(partiesIn(parts)))),
         card('各縣市組成', null, stackRows(comp)))),
-    section('各鄉鎮市結果', '點卡片標題看該鄉鎮所有選舉', tFilters, cards, h('div', { style: { marginTop: '16px' } }, tableToggle(h('span'), tbl, '資料表'))),
+    section('各鄉鎮市結果', null, tFilters, cards, h('div', { style: { marginTop: '16px' } }, tableToggle(h('span'), tbl, '資料表'))),
   );
 };
 
@@ -668,21 +674,21 @@ async function grassroots(level, params) {
   search.addEventListener('input', () => tbl.update(filt(search.value.trim())));
 
   show(
-    pageHead(`${y} ${level === 'rep' ? '鄉鎮市民代表・原住民區民代表' : '村里長'}`, sel ? `${countyName(sel)} ${name}` : `${name}選舉`, `點地圖上的鄉鎮市區，查看該區所有當選人。${level === 'village' ? `全國共 ${fmt(y === '2026' ? coverageOf('village').exp : all.length)} 個村里。` : ''}`),
+    pageHead(`${y} ${level === 'rep' ? '鄉鎮市民代表・原住民區民代表' : '村里長'}`, sel ? `${countyName(sel)} ${name}` : `${name}選舉`),
     coverage([level], { compare: CMP() }),
-    h('div', { class: 'filters' }, h('label', { text: '縣市' }), select([{ value: '', label: '全國' }, ...counties.map((c) => ({ value: c, label: countyName(c) }))], sel, (v) => go(v ? `#/${level}?c=${v}` : `#/${level}`), '選擇縣市')),
+    h('div', { class: 'filters sticky' }, h('label', { text: '縣市' }), select([{ value: '', label: '全國' }, ...counties.map((c) => ({ value: c, label: countyName(c) }))], sel, (v) => go(v ? `#/${level}?c=${v}` : `#/${level}`), '選擇縣市')),
     h('div', { class: 'kpis' },
       kpi('當選席次', fmt(seats), `${fmt(races.length)} 個選區`),
       kpi('無黨籍占比', pct((ind / seats) * 100), `${fmt(ind)} 席`),
       kpi('同額競選選區', pct((uncontested / races.length) * 100), `${fmt(uncontested)} 區${noCand ? `；${noCand} 區無人登記` : ''}`),
       returning != null ? kpi('連任比例', pct((returning / seats) * 100), `新科 ${fmt(seats - returning)} 位`) : kpi('每席平均參選人數', (candCount / seats).toFixed(2), `${fmt(candCount)} 人參選`)),
     h('div', { class: 'grid g-7-5 section' },
-      card(CMP() ? '席次占比變化地圖' : '席次占比地圖', '選擇政黨；點擊鄉鎮市區看當選名單', h('div', { style: { marginBottom: '10px' } }, segButtons(['無黨籍', '中國國民黨', '民主進步黨'].map((p) => ({ value: p, label: partyShort(p) })), mp, draw)), mapBox, CMP() ? swingLegend('var(--ink-2)', '所選政黨席次占比') : null),
+      card(CMP() ? '席次占比變化地圖' : '席次占比地圖', null, h('div', { style: { marginBottom: '10px' } }, segButtons(['無黨籍', '中國國民黨', '民主進步黨'].map((p) => ({ value: p, label: partyShort(p) })), mp, draw)), mapBox, CMP() ? swingLegend('var(--ink-2)', '所選政黨席次占比') : null),
       h('div', { class: 'grid' },
         CMP() ? card('席次 2022 → 2026', cs.towns ? `比較範圍：資料完整的 ${cs.towns.size} 個鄉鎮市區` : null, pairBars(pairRows(csel.old, csel.now))) : card('席次', null, segBar(parts), h('div', { style: { marginTop: '10px' } }, legend(partiesIn(parts)))),
         card('政黨提名當選率', '當選席次 ÷ 參選人數', hbars(perf.map((t) => ({ label: partyLink(t.party), value: (t.seats / t.cands) * 100, color: partyColor(t.party), valueText: `${pct((t.seats / t.cands) * 100, 0)}（${t.seats}/${t.cands}）` })), { max: 100 })),
         sel ? null : card('各縣市組成', null, stackRows(comp, { scale: 'rel' })))),
-    section('候選人查詢', '點選區名稱看該鄉鎮市區所有選舉', h('div', { class: 'filters' }, search), h('div', { class: 'card flush' }, tbl)),
+    section('候選人查詢', null, h('div', { class: 'filters' }, search), h('div', { class: 'card flush' }, tbl)),
   );
 }
 views.rep = (p) => grassroots('rep', p);
@@ -713,7 +719,7 @@ views.party = async (params, arg) => {
         h('div', { style: { display: 'flex', alignItems: 'baseline', gap: '6px', flexWrap: 'wrap' } }, h('span', { class: 'stat-value', text: fmt(t.seats) }), h('span', { class: 'muted small', text: `席 / ${fmt(t.cands)} 人參選` }), tot22 ? delta(t.seats - (tot22[t.party] || 0)) : null),
         h('div', { class: 'small ink2', text: LEVELS.filter((l) => t.by[l.key]).map((l) => `${l.name} ${t.by[l.key]}`).join(' · ') }))));
     show(
-      pageHead(`${y} 政黨分析`, '各政黨表現', '跨五類選舉的總席次；點選政黨查看各縣市得票、提名當選率與地圖。'),
+      pageHead(`${y} 政黨分析`, '各政黨表現'),
       coverage(LEVELS.map((l) => l.key), { compare: CMP() }),
       grid,
       small.length ? section('未獲席次的政黨', `${small.length} 個政黨`, card(null, null, h('div', { class: 'legend' }, small.map((t) => h('a', { href: `#/party/${encodeURIComponent(t.party)}`, class: 'tag', text: `${t.party}（${t.cands} 人）` }))))) : null,
@@ -772,7 +778,7 @@ views.party = async (params, arg) => {
     coverage(LEVELS.map((l) => l.key), { compare: CMP() }),
     h('div', { class: 'kpis' }, ...per.map((x) => kpi(x.l.name, `${fmt(x.seats)} 席`, x.t22 ? h('span', null, `2022：${x.t22.seats} 席`, dnum(x.seats - x.t22.seats, { paren: true })) : x.cands ? `${x.cands} 人參選 · 占 ${pct((x.seats / x.totalSeats) * 100)}` : '未提名'))),
     h('div', { class: 'grid g-7-5 section' },
-      card(CMP() ? '鄉鎮市區得票率變化' : '鄉鎮市區得票率', CMP() ? '與 2022 相比；點擊看該區所有選舉' : '深淺＝得票率（相對該黨最高值）；點擊看該區', h('div', { style: { marginBottom: '10px' } }, segButtons([hasMayor ? { value: 'mayor', label: '縣市長' } : null, { value: 'council', label: '議員' }].filter(Boolean), hasMayor ? 'mayor' : 'council', drawP)), mapBox, CMP() ? swingLegend(partyColor(party), partyShort(party)) : null),
+      card(CMP() ? '鄉鎮市區得票率變化' : '鄉鎮市區得票率', CMP() ? '與 2022 相比' : '深淺＝得票率（相對該黨最高值）', h('div', { style: { marginBottom: '10px' } }, segButtons([hasMayor ? { value: 'mayor', label: '縣市長' } : null, { value: 'council', label: '議員' }].filter(Boolean), hasMayor ? 'mayor' : 'council', drawP)), mapBox, CMP() ? swingLegend(partyColor(party), partyShort(party)) : null),
       h('div', { class: 'grid' },
         card(CMP() ? '各層級席次 2022 → 2026' : '各層級當選率', CMP() ? null : '當選 ÷ 參選', levelPairs),
         mRows.length ? card('縣市長參選結果', null, table([
@@ -780,7 +786,7 @@ views.party = async (params, arg) => {
           { key: 'n', label: '候選人', render: (x) => nameTag(x.c, { party: false }) },
           { key: 'p', label: '得票率', align: 'r', sort: (x) => x.c.pct, render: (x) => pct(x.c.pct, 2) },
         ], mRows, { initialSort: { key: 'p', dir: -1 } })) : null)),
-    section('各縣市議員選舉', c22 ? '得票率、與 2022 相比、席次；依 2026 得票率排序' : '得票率與席次', h('div', { class: 'card flush' }, table([
+    section('各縣市議員選舉', null, h('div', { class: 'card flush' }, table([
       { key: 'c', label: '縣市', render: (x) => link(`#/council?c=${x.c.code}`, x.c.name) },
       { key: 's', label: '席次', align: 'r', sort: (x) => x.seats, render: (x) => h('span', null, `${x.seats} / ${x.seatsAll}`, x.old ? h('span', null, ' ', delta(x.seats - x.old.seats)) : null) },
       { key: 'n', label: '提名', align: 'r', sort: (x) => x.cands, render: (x) => x.cands },
@@ -833,7 +839,8 @@ views.county = async (params, arg) => {
       h('label', { text: '排序' }),
       select([{ value: 'name', label: '依縣市' }, { value: 'party', label: '首長政黨' }, { value: 'seats', label: '議會席次多→少' }], 'name', (v) => { cState.sort = v; renderGrid(); }, '排序方式'),
       cCount);
-    show(pageHead(`${y} 縣市`, '22 縣市一覽', '點選縣市，查看該縣市所有層級的結果；再選鄉鎮市區，看「我家」的完整結果。'), cFilters, grid);
+    cFilters.classList.add('sticky');
+    show(pageHead(`${y} 縣市`, '22 縣市一覽'), cFilters, grid);
     return;
   }
   const code = arg;
@@ -870,7 +877,7 @@ views.county = async (params, arg) => {
         raceBars(x.ranked.map((yy) => ({ ...yy.c, votes: yy.v, pct: x.tot ? (yy.v / x.tot) * 100 : 0 })), { prev: prevTag })));
     }
     for (const r of council.filter((rr) => (rr.districts || []).some((dd) => dd.code === town)))
-      blocks.push(card(`議員 ${r.label}`, `應選 ${r.seats} 席 · ${distList(r)}`, winnerList(r.cands, { prev: prevTag }), h('p', { class: 'note' }, link(`#/council?c=${code}&t=${town}`, '看全部候選人 →'))));
+      blocks.push(card(distTitle(`議員 ${r.label}`, r), `應選 ${r.seats} 席 · ${r.cands.length} 人參選`, winnerList(r.cands, { prev: prevTag }), h('p', { class: 'note' }, link(`#/council?c=${code}&t=${town}`, '看全部候選人 →'))));
     const tw = township.find((r) => r.code === town);
     if (tw) blocks.push(card(`${tw.name}長`, tw.contested ? `差距 ${margin(tw).toFixed(1)} 個百分點` : '同額競選', raceBars(tw.cands, { prev: prevTag })));
     for (const r of rep.filter((rr) => rr.code === town))
@@ -909,10 +916,12 @@ views.county = async (params, arg) => {
   const t = m.turnout;
 
   show(
-    pageHead(`${y} ${{ CM: '直轄市', CO: '縣', CI: '市' }[META.countyByCode[code].kind]}`, m.name, '選擇鄉鎮市區（或點地圖），一次看該區的縣市長開票、議員、鄉鎮市長、代表與村里長。',
-      h('span', { class: 'hub-sel' },
-        select(META.counties.map((c) => ({ value: c.code, label: c.name })), code, (v) => go(areaHref(v)), '切換縣市'),
-        select([{ value: '', label: '選擇鄉鎮市區…' }, ...townOpts], town, (v) => go(areaHref(code, v)), '選擇鄉鎮市區'))),
+    pageHead(`${y} ${{ CM: '直轄市', CO: '縣', CI: '市' }[META.countyByCode[code].kind]}`, m.name),
+    h('div', { class: 'filters sticky' },
+      h('label', { text: '縣市' }),
+      select(META.counties.map((c) => ({ value: c.code, label: c.name })), code, (v) => go(areaHref(v)), '切換縣市'),
+      h('label', { text: '鄉鎮市區' }),
+      select([{ value: '', label: '選擇鄉鎮市區…' }, ...townOpts], town, (v) => go(areaHref(code, v)), '選擇鄉鎮市區')),
     coverage(['council', 'township', 'rep', 'village']),
     hub,
     h('div', { class: 'kpis section' },
@@ -922,7 +931,7 @@ views.county = async (params, arg) => {
       m22 ? kpi('2022 首長', winner(m22).name, `${partyShort(winner(m22).party)} ${pct(winner(m22).pct)}`) : kpi('無效票', fmt(t.invalid), pct((t.invalid / t.ballots) * 100, 2))),
     h('div', { class: 'grid g-5-7 section' },
       card(`${m.name}長`, `${m.cands.length} 位候選人${m22 ? `；2022 由 ${winner(m22).name}（${partyShort(winner(m22).party)}）當選` : ''}`, raceBars(m.cands, { prev: prevTag, top: 2 })),
-      card('各區領先者', '顏色＝領先者政黨，深淺＝差距；點擊看該區所有選舉', mapBox, marginLegend([...new Set(Object.values(dmap).map((x) => x.lead?.c.party).filter(Boolean))]), h('div', { style: { marginTop: '12px' } }, tableToggle(h('span'), distTbl, '各區得票表')))),
+      card('各區領先者', null, mapBox, marginLegend([...new Set(Object.values(dmap).map((x) => x.lead?.c.party).filter(Boolean))]), h('div', { style: { marginTop: '12px' } }, tableToggle(h('span'), distTbl, '各區得票表')))),
     h('div', { class: 'grid g-2 section' },
       card('議會組成', `${council.length} 個選舉區`, CMP() ? pairBars(pairRows(council22, council)) : h('div', null, segBar(cParts), gap(), seatDots(cParts), gap(12), legend(partiesIn(cParts))), h('p', { class: 'note' }, link(`#/council?c=${code}`, '看各選舉區當選名單 →'))),
       card('基層席次', null, legend(lvParties), gap(12), h('div', { class: 'grid', style: { gap: '16px' } }, lvBars),
@@ -983,7 +992,28 @@ function setYear(y, rerender = true) {
   if (rerender) route();
 }
 
+/** keep sticky filter rows just below the header; on phones the search row hides while scrolled */
+function watchHeader() {
+  const bar = document.querySelector('.topbar');
+  const tools = bar.querySelector('.topbar-tools');
+  const phone = window.matchMedia('(max-width: 720px)');
+  const apply = () => document.documentElement.style.setProperty('--stick', `${bar.offsetHeight}px`);
+  const onScroll = () => {
+    const y = window.scrollY, compact = bar.classList.contains('compact');
+    // two thresholds so it can't flicker; never hide while the user is typing in it
+    if (!compact && phone.matches && y > 140 && !tools.contains(document.activeElement)) {
+      document.documentElement.style.setProperty('--tuck', `${tools.offsetHeight + 8}px`);
+      bar.classList.add('compact');
+    } else if (compact && (y < 60 || !phone.matches)) bar.classList.remove('compact');
+  };
+  new ResizeObserver(apply).observe(bar);
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  apply();
+}
+
 async function boot() {
+  watchHeader();
   await loadMeta();
   document.getElementById('dataTime').textContent = ` 資料時間：${META.dataTime}。`;
   document.getElementById('searchForm').addEventListener('submit', (e) => {
