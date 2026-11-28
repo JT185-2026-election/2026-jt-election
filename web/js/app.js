@@ -2,11 +2,11 @@ import {
   LEVELS, META, loadMeta, load, loadAll, loadGeo, annotateReturning, coverageOf, completeTowns,
   partyTotals, foldParties, isFlip, partySwitch, partyColor, partyShort, partyOrder, winner, winners, margin, groupBy, sumTurnout,
   townPartyVotes, shareIn, countyName, districtName, raceTitle, fmt, pct, compact, signed,
-} from './data.js?v=202611290333';
+} from './data.js?v=202611290404';
 import {
   h, chip, legend, segBar, hbars, stackRows, seatDots, drawMap, table, card, kpi, segButtons, select, candList, raceBars,
   nameTag, winnerList, delta, dnum, pairBars, dumbbell, dumbbellKey, swingFill, swingLegend,
-} from './ui.js?v=202611290333';
+} from './ui.js?v=202611290404';
 
 const main = document.getElementById('main');
 const show = (...nodes) => main.replaceChildren(...nodes.flat(Infinity).filter((n) => n != null && n !== false));
@@ -881,9 +881,9 @@ views.county = async (params, arg) => {
       h('div', { class: 'card-head', style: { padding: '20px 20px 0' } }, h('div', null, h('h2', { text: `${tname} 村里長` }), h('p', { text: `${vl.length}${expV && expV > vl.length ? ` / ${expV}（其餘 2026 資料尚未取得）` : ''} 個村里` }))),
       table([
         { key: 'v', label: '村里', render: (r) => r.name, sort: (r) => r.v, defaultDir: 1 },
-        { key: 'w', label: '當選人', render: (r) => (winner(r) ? nameTag(winner(r), { prev: prevTag }) : '無人登記'), sort: (r) => winner(r)?.party },
-        { key: 'vt', label: '得票', align: 'r', render: (r) => fmt(winner(r)?.votes), sort: (r) => winner(r)?.votes || 0 },
-        { key: 'p', label: '得票率', align: 'r', render: (r) => (r.contested ? pct(winner(r)?.pct) : '同額'), sort: (r) => winner(r)?.pct || 0 },
+        { key: 'w', label: '當選人', render: (r) => (winners(r).length ? nameTag(winner(r), { prev: prevTag }) : r.cands.some((c) => c.mark === '同票抽籤') ? h('span', { class: 'tag', text: '同票待抽籤' }) : '無人登記'), sort: (r) => winners(r)[0]?.party || '' },
+        { key: 'vt', label: '得票', align: 'r', render: (r) => (winners(r).length ? fmt(winner(r).votes) : '–'), sort: (r) => winners(r)[0]?.votes || 0 },
+        { key: 'p', label: '得票率', align: 'r', render: (r) => (!winners(r).length ? '–' : r.contested ? pct(winner(r).pct) : '同額'), sort: (r) => winners(r)[0]?.pct || 0 },
         { key: 'o', label: '其他候選人', render: (r) => r.cands.filter((c) => !c.elected).map((c) => c.name).join('、') || '–' },
       ], vl, { initialSort: { key: 'v', dir: 1 } })));
     hub = h('section', { class: 'section anchor-target', id: 'hub' },

@@ -36,6 +36,19 @@ def load_links():
         return json.load(f)
 
 
+_SINGLE_REP = None
+
+
+def single_rep_overviews():
+    """Constituency-level turnout pages for townships that have no township-level page."""
+    global _SINGLE_REP
+    if _SINGLE_REP is None:
+        links = [o for o in load_links() if o["e"] == "Ifd0" and o["m"] == "f000"]
+        has_d = {tuple(o["ids"][:2]) for o in links if "D" in o["tags"]}
+        _SINGLE_REP = {o["link"] for o in links if "Y" in o["tags"] and tuple(o["ids"][:2]) not in has_d}
+    return _SINGLE_REP
+
+
 def wanted(o):
     """Which CEC pages we need (≈12.8k of 21k)."""
     e, m, tags, pre = o["e"], o["m"], set(o["tags"]), o["link"].split("/")[0]
@@ -56,7 +69,7 @@ def wanted(o):
         if e == "qbd0":
             return "C" in tags or "Y" in tags
         if e == "Ifd0":
-            return "D" in tags
+            return "D" in tags or o["link"] in single_rep_overviews()
         if e == "Osd0":
             return "D" in tags
     return False
@@ -449,6 +462,8 @@ def cmd_build():
             parties[x["party"]] += 1
         dcode = c[7:10]
         sr = next((v for k, v in ov.items() if k[:5] == c[:5] and k[7:10] == dcode and "D" in v[0]["tags"]), (None, {}))[1]
+        if not sr:  # single-constituency townships only publish the constituency-level page
+            sr = ov.get(c, (None, {}))[1]
         label = o["names"][-1]
         rep.append({"county": c[:5], "code": dcode, "dname": o["names"][1] if len(o["names"]) > 2 else o["names"][-1],
                     "y": c[5:7], "label": label,
