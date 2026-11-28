@@ -584,3 +584,23 @@ div.race .race-meta { align-items: baseline; }
 .card-cue { margin-top: 10px; text-align: right; font-size: 13px; font-weight: 600; color: var(--accent); }
 .party-card .card-cue { margin-top: auto; }
 a.race:hover .card-cue, a.party-card:hover .card-cue { text-decoration: underline; }
+
+/* ============================================================ 公投 (referendum page only)
+   同意 / 不同意 deliberately avoid party colours (blue / green) */
+.ref-label { font-size: 15px; font-weight: 500; }
+.ref-label.lead { font-weight: 700; }
+.ref-label.yes { color: #a04b05; }
+.ref-label.no { color: #6a3fc4; }
+.ref-bar.yes { background: #d97316; }
+.ref-bar.no { background: #7c5bd1; }
+:root[data-theme="dark"] .ref-label.yes { color: #f2a55c; }
+:root[data-theme="dark"] .ref-label.no { color: #b9a6f5; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ref-label.yes { color: #f2a55c; }
+  :root:not([data-theme="light"]) .ref-label.no { color: #b9a6f5; }
+}
+.ref-question { margin: 10px 0 0; font-size: 17px; font-weight: 600; max-width: 40em; }
+.ref-national .rb-pct { font-size: 20px; }
+.ref-national .ref-label { font-size: 17px; }
+.ref-gap { margin: 12px 0 16px; text-align: right; font-size: 14px; color: var(--ink-2); }
+.ref-result { background: var(--accent-wash); color: var(--accent); font-size: 13px; font-weight: 700; }

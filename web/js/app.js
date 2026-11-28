@@ -2,11 +2,13 @@ import {
   LEVELS, META, loadMeta, load, loadAll, loadGeo, annotateReturning, coverageOf, completeTowns,
   partyTotals, foldParties, isFlip, partySwitch, partyColor, partyShort, partyOrder, winner, winners, margin, groupBy, sumTurnout,
   townPartyVotes, shareIn, countyName, districtName, raceTitle, fmt, pct, compact, signed,
-} from './data.js?v=20261129060046';
+} from './data.js?v=20261129063433';
 import {
   h, chip, legend, segBar, hbars, stackRows, drawMap, table, card, kpi, segButtons, select, candList, raceBars, seatBars,
   nameTag, winnerList, delta, pairBars, dumbbell, dumbbellKey, swingFill, swingLegend,
-} from './ui.js?v=20261129060046';
+} from './ui.js?v=20261129063433';
+
+import { renderReferendum } from './referendum.js?v=20261129063433';
 
 const main = document.getElementById('main');
 const show = (...nodes) => main.replaceChildren(...nodes.flat(Infinity).filter((n) => n != null && n !== false));
@@ -1094,6 +1096,9 @@ views.search = async (params) => {
     ], hits, { pageSize: 50 })) : null,
   );
 };
+
+// ------------------------------------------------------------ 公投 (own module)
+views.referendum = () => renderReferendum(main);
 
 // ============================================================ router
 async function route() {

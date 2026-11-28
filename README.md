@@ -68,6 +68,14 @@ python3 scraper/server.py        # 然後在瀏覽器開 http://localhost:8765/e
 
 2022 原始 CSV（`data/cec2022/`）同樣不放進 repo，需要時從中選會開放資料下載 votedata.zip 解壓。
 
+## 公投（`#/referendum`）
+
+2026 全國性公投第 22 案，獨立分頁，不隨年份切換改變。資料來自中選會公投計票網站（https://vote.cec.gov.tw/2026-ref/zh-TW/indexP.html）。
+
+```bash
+python3 scraper/ref.py           # 抓全國 + 22 縣市並核對加總，輸出 web/data/referendum.json
+```
+
 ## 發佈到 GitHub Pages
 
 `.github/workflows/pages.yml` 會在 `web/` 有變動並 push 到 `main` 時，自動把 `web/` 部署到 GitHub Pages。
