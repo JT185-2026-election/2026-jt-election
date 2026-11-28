@@ -4,8 +4,8 @@ const cache = {};
 export const LEVELS = [
   { key: 'mayor', name: '縣市長', full: '直轄市長、縣市長' },
   { key: 'council', name: '議員', full: '直轄市議員、縣市議員' },
-  { key: 'township', name: '鄉鎮市長', full: '鄉鎮市長、直轄市原住民區長' },
-  { key: 'rep', name: '代表', full: '鄉鎮市民代表、原住民區民代表' },
+  { key: 'township', name: '鄉鎮市長', full: '鄉鎮市長/原民區長' },
+  { key: 'rep', name: '代表', full: '鄉鎮市區民/原民代表' },
   { key: 'village', name: '村里長', full: '村里長' },
 ];
 

@@ -32,7 +32,7 @@
   --pt-kmt: #2152b0; --pt-dpp: #157a3a; --pt-tpp: #0e7584; --pt-npp: #866200; --pt-np: #b0386f; --pt-other: #6a52b6; --pt-ind: #5c5a54; --pt-rest: #5c5a54;
   --stamp: #d71f28;
   --neg: #d0453c;      /* swing: loss pole */
-  --up: #c62828; --down: #1b7a3a; /* increase = red, decrease = green (Taiwan convention) */
+  --up: #c62828; --down: var(--muted); /* increase = red, decrease = green (Taiwan convention) */
   --mid: #e8e7e2;      /* swing: neutral midpoint */
 
   /* sequential (blue) */
@@ -45,7 +45,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --up: #f07070; --down: #5fc47c;
+    --up: #f07070; --down: var(--muted);
     --page: #0f0f0e;
     --surface: #1a1a19;
     --surface-2: #232321;
@@ -66,7 +66,7 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --up: #f07070; --down: #5fc47c;
+  --up: #f07070; --down: var(--muted);
   --page: #0f0f0e;
   --surface: #1a1a19;
   --surface-2: #232321;
@@ -519,3 +519,42 @@ div.race .race-meta { align-items: baseline; }
 .rb-head .nm-tag, .win-list .nm-tag { flex-wrap: wrap; white-space: normal; min-width: 0; row-gap: 2px; }
 .rb-head .nm-tag .nm, .win-list .nm-tag .nm { overflow-wrap: anywhere; min-width: 0; }
 .rb-head > .nm-tag { flex: 0 1 auto; max-width: 100%; }
+
+/* ============================================================ touch */
+.segbar > div, .hbars .track, .db-track, .pb-bars, .mapwrap path { -webkit-tap-highlight-color: transparent; }
+.mapwrap, .mapwrap svg { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.peeking, .peeking * { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
+@media (hover: none) { .segbar > div:hover { filter: none; } .mapwrap path.area:hover:not(.hl):not(.sel) { stroke: var(--surface); stroke-width: 0.5; } }
+.tooltip { transform: none; transition: opacity .1s; }
+
+/* name + district columns line up in ranked lists */
+.hbars .lab > span { align-items: center !important; }
+.hbars .lab .nm-tag .nm { min-width: 4.2em; line-height: 1.2; }
+.hbars .lab .muted.small { line-height: 1.2; }
+
+.num-row { display: flex; align-items: baseline; gap: 6px; }
+.num-row .delta { font-size: 15px; }
+
+.gapbars { display: grid; gap: 10px; }
+.gb { display: grid; gap: 4px; }
+.gb-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.gb-lab { display: inline-flex; align-items: baseline; gap: 8px; font-size: 13.5px; white-space: nowrap; }
+.gb-lab a { text-decoration: none; }
+.gb-val { font-size: 13px; color: var(--ink-2); text-align: right; }
+.gb-track { height: 10px; }
+.gb-bar { height: 100%; min-width: 3px; border-radius: 0 4px 4px 0; }
+
+/* first column stays put while a wide table scrolls sideways */
+.tbl.pin th:first-child, .tbl.pin td:first-child { position: sticky; left: 0; background: var(--surface); box-shadow: 1px 0 0 var(--grid); white-space: nowrap; }
+.tbl.pin td:first-child { z-index: 1; }
+.tbl.pin th:first-child { z-index: 2; }
+.tbl.pin tbody tr:hover td:first-child { background: var(--surface-2); }
+
+.race-top { flex-wrap: wrap; }
+
+/* county page: selects + election tabs share the sticky bar */
+.filters.sticky.countybar { flex-wrap: wrap; row-gap: 8px; }
+.countybar .seg { flex-basis: 100%; overflow-x: auto; scrollbar-width: none; }
+.countybar .seg button { flex: 1 0 auto; white-space: nowrap; }
+@media (min-width: 721px) { .countybar .seg { flex-basis: auto; margin-left: auto; } .countybar .seg button { flex: none; } }
+.countybar ~ .anchor-target { scroll-margin-top: calc(var(--stick, 90px) + 110px); }

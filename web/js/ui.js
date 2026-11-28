@@ -1,5 +1,5 @@
 // Small DOM + chart toolkit. All text goes in via textContent (data is untrusted).
-import { partyColor, partyShort, partyDarkText, partyText, fmt, pct, signed } from './data.js?v=20261129041035';
+import { partyColor, partyShort, partyDarkText, partyText, fmt, pct, signed } from './data.js?v=20261129043849';
 
 // ---- DOM helper -------------------------------------------------------------
 export function h(tag, attrs, ...kids) {
@@ -46,6 +46,13 @@ export function moveTip(evt) {
   if (evt.clientX != null && evt.type !== 'focus') { x = evt.clientX; y = evt.clientY; }
   else { const r = evt.target.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top; }
   const w = el.offsetWidth, hh = el.offsetHeight;
+  if (evt.above) {
+    // touch: centre above the finger so it isn't covered
+    const l = Math.min(Math.max(8, x - w / 2), window.innerWidth - w - 8);
+    el.style.left = `${l}px`;
+    el.style.top = `${y - hh - 48 > 8 ? y - hh - 48 : y + 48}px`;
+    return;
+  }
   let left = x + 14, top = y + 14;
   if (left + w > window.innerWidth - 8) left = x - w - 14;
   if (top + hh > window.innerHeight - 8) top = y - hh - 14;
@@ -53,14 +60,78 @@ export function moveTip(evt) {
   el.style.top = `${Math.max(8, top)}px`;
 }
 export const hideTip = () => tipEl().classList.remove('on');
-/** Attach hover + keyboard focus tooltip to an element. */
+// Touch devices emulate hover on tap (enter → leave → focus), which makes tooltips flash.
+// So: mouse = hover; touch = a tap shows it and it stays until you tap elsewhere or scroll.
+let lastTouch = 0;
+const fromTouch = () => Date.now() - lastTouch < 900;
+document.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'touch') return;
+  lastTouch = Date.now();
+  if (!e.target.closest('[data-tip]')) hideTip();
+}, true);
+document.addEventListener('pointerup', (e) => { if (e.pointerType === 'touch') lastTouch = Date.now(); }, true);
+window.addEventListener('scroll', hideTip, { passive: true });
+
+/** Attach hover / keyboard focus / tap tooltip to an element. */
 export function tipOn(el, getTip) {
-  el.addEventListener('pointerenter', (e) => showTip(e, getTip()));
-  el.addEventListener('pointermove', moveTip);
-  el.addEventListener('pointerleave', hideTip);
-  el.addEventListener('focus', (e) => showTip(e, getTip()));
-  el.addEventListener('blur', hideTip);
+  el.setAttribute('data-tip', '');
+  const mouse = (fn) => (e) => { if (e.pointerType !== 'touch') fn(e); };
+  el.addEventListener('pointerenter', mouse((e) => showTip(e, getTip())));
+  el.addEventListener('pointermove', mouse(moveTip));
+  el.addEventListener('pointerleave', mouse(hideTip));
+  el.addEventListener('focus', (e) => { if (!fromTouch()) showTip(e, getTip()); });
+  el.addEventListener('blur', () => { if (!fromTouch()) hideTip(); });
+  // maps handle touch themselves (tap = open, long-press = peek)
+  if (!el.classList.contains('area') && !el.matches?.('path'))
+    el.addEventListener('click', (e) => { if (fromTouch()) showTip({ clientX: e.clientX, clientY: e.clientY, above: true, target: el }, getTip()); });
   return el;
+}
+
+/** Phone long-press on a map = mouse hover. Sliding the finger moves the peek to other areas. */
+function longPress(svg, tips) {
+  let timer = null, peeking = false, start = null, current = null, suppressUntil = 0;
+  const root = document.documentElement;
+  const peek = (path, x, y) => {
+    if (current && current !== path) current.classList.remove('hl');
+    current = path;
+    path.classList.add('hl');
+    showTip({ clientX: x, clientY: y, above: true, target: path }, tips.get(path)());
+  };
+  const clearHl = () => { current?.classList.remove('hl'); current = null; };
+  const end = (e) => {
+    clearTimeout(timer);
+    root.classList.remove('peeking');
+    if (peeking) {
+      if (e.cancelable) e.preventDefault(); // don't turn the release into a tap
+      suppressUntil = Date.now() + 700;
+      peeking = false;
+    }
+  };
+  svg.addEventListener('touchstart', (e) => {
+    clearTimeout(timer);
+    clearHl();
+    peeking = false;
+    suppressUntil = 0;
+    const path = e.target.closest('path.area');
+    if (!path || e.touches.length !== 1 || !tips.has(path)) return;
+    start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    root.classList.add('peeking'); // blocks text selection while the finger is down
+    timer = setTimeout(() => { peeking = true; window.getSelection()?.removeAllRanges(); peek(path, start.x, start.y); }, 350);
+  }, { passive: true });
+  svg.addEventListener('touchmove', (e) => {
+    const t = e.touches[0];
+    if (peeking) {
+      e.preventDefault(); // keep the page still while exploring the map
+      const over = document.elementFromPoint(t.clientX, t.clientY)?.closest('path.area');
+      if (over && tips.has(over)) peek(over, t.clientX, t.clientY);
+    } else if (start && Math.hypot(t.clientX - start.x, t.clientY - start.y) > 9) {
+      clearTimeout(timer); // it's a scroll
+    }
+  }, { passive: false });
+  svg.addEventListener('touchend', end, { passive: false });
+  svg.addEventListener('touchcancel', end, { passive: false });
+  svg.addEventListener('contextmenu', (e) => { if (fromTouch() || peeking) e.preventDefault(); });
+  return () => Date.now() < suppressUntil;
 }
 
 // ---- party bits ---------------------------------------------------------------
@@ -157,6 +228,23 @@ export function diverge(rows, { leftLabel, rightLabel, max } = {}) {
   return wrap;
 }
 
+// ---- seats per party, ranked bars -------------------------------------------------
+export function seatBars(parts) {
+  const total = parts.reduce((a, p) => a + p.value, 0) || 1;
+  return hbars([...parts].sort((a, b) => b.value - a.value).map((p) => ({
+    label: chip(p.party), value: p.value, color: partyColor(p.party),
+    valueText: `${fmt(p.value)} 席（${pct((p.value / total) * 100)}）`,
+  })));
+}
+
+/** two-line rows: label + detail on top, full-width bar below. rows: [{label, sub, text, value, color}] */
+export function gapBars(rows) {
+  const max = Math.max(...rows.map((r) => r.value), 0.01);
+  return h('div', { class: 'gapbars' }, rows.map((r) => h('div', { class: 'gb' },
+    h('div', { class: 'gb-head' }, h('span', { class: 'gb-lab' }, r.label, h('span', { class: 'muted small', text: r.sub })), h('span', { class: 'gb-val num', text: r.text })),
+    h('div', { class: 'gb-track' }, h('div', { class: 'gb-bar', style: { width: `${(r.value / max) * 100}%`, background: r.color } })))));
+}
+
 // ---- dot grid (one dot per seat) --------------------------------------------------
 export function seatDots(parts) {
   const wrap = h('div', { class: 'dots', role: 'img' });
@@ -188,15 +276,21 @@ export function drawMap(container, geo, opts) {
   const g = svgEl('g');
   svg.append(g);
   const els = new Map();
+  const tips = new Map();
+  const wasPeek = longPress(svg, tips);
   for (const f of feats) {
     const code = byCounty ? f.properties.COUNTYCODE : f.properties.TOWNCODE;
     const st = opts.fill(code, f.properties);
     const p = svgEl('path', { d: path(f), class: 'area', tabindex: 0 });
     p.style.fill = st ? st.color : 'var(--surface-3)';
     if (st && st.opacity != null) p.style.fillOpacity = st.opacity;
-    if (opts.tip) tipOn(p, () => opts.tip(code, f.properties));
+    if (opts.tip) {
+      const get = () => opts.tip(code, f.properties);
+      tips.set(p, get);
+      tipOn(p, get);
+    }
     if (opts.onClick) {
-      p.addEventListener('click', () => { hideTip(); opts.onClick(code, f.properties); });
+      p.addEventListener('click', () => { if (wasPeek()) return; hideTip(); opts.onClick(code, f.properties); });
       p.addEventListener('keydown', (e) => { if (e.key === 'Enter') { hideTip(); opts.onClick(code, f.properties); } });
     }
     if (opts.selected && opts.selected === code) p.classList.add('sel');
@@ -223,11 +317,11 @@ export function drawMap(container, geo, opts) {
 /**
  * cols: [{key, label, align:'r', render(row)->node|string, sort(row)->value}]
  */
-export function table(cols, rows, { pageSize = 0, initialSort, rowClass } = {}) {
+export function table(cols, rows, { pageSize = 0, initialSort, rowClass, pin = false } = {}) {
   let sortKey = initialSort?.key, dir = initialSort?.dir || -1, page = 0;
   const wrap = h('div');
   const scroller = h('div', { class: 'tbl-wrap' });
-  const tbl = h('table', { class: 'tbl' });
+  const tbl = h('table', { class: pin ? 'tbl pin' : 'tbl' });
   const thead = h('thead');
   const tbody = h('tbody');
   tbl.append(thead, tbody);
