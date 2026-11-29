@@ -1,5 +1,5 @@
 // Small DOM + chart toolkit. All text goes in via textContent (data is untrusted).
-import { partyColor, partyShort, partyDarkText, partyText, fmt, pct, signed } from './data.js?v=20261129065757';
+import { partyColor, partyShort, partyDarkText, partyText, fmt, pct, signed } from './data.js?v=20261129153111';
 
 // ---- DOM helper -------------------------------------------------------------
 export function h(tag, attrs, ...kids) {
@@ -449,8 +449,10 @@ export function raceBars(cands, { top = 2, prev = false, showVotes = true } = {}
     cands.slice(0, top).map(row),
     rest.length ? h('details', { class: 'rb-more' },
       h('summary', null,
-        h('span', { text: `其他 ${rest.length} 位候選人` }),
-        h('span', null, h('b', { class: 'rb-pct', text: pct(rest.reduce((s, c) => s + c.pct, 0), 2) }), showVotes ? h('span', { class: 'rb-votes', text: fmt(rest.reduce((s, c) => s + c.votes, 0)) }) : null)),
+        h('span', null,
+          h('span', { class: 'rb-more-closed', text: `其他 ${rest.length} 位候選人` }),
+          h('span', { class: 'rb-more-open', text: `收合其他 ${rest.length} 位候選人` })),
+        h('span', { class: 'rb-more-sum' }, h('b', { class: 'rb-pct', text: pct(rest.reduce((s, c) => s + c.pct, 0), 2) }), showVotes ? h('span', { class: 'rb-votes', text: fmt(rest.reduce((s, c) => s + c.votes, 0)) }) : null)),
       h('div', null, rest.map(row))) : null);
 }
 

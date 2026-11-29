@@ -1,6 +1,6 @@
 // 2026 全國性公民投票（獨立分頁，不隨年份切換改變）
-import { fmt, pct } from './data.js?v=20261129065757';
-import { h, kpi, select } from './ui.js?v=20261129065757';
+import { fmt, pct } from './data.js?v=20261129153111';
+import { h, kpi, select } from './ui.js?v=20261129153111';
 
 let dataPromise = null;
 const loadReferendum = () => {
