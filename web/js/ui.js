@@ -1,5 +1,5 @@
 // Small DOM + chart toolkit. All text goes in via textContent (data is untrusted).
-import { partyColor, partyShort, partyDarkText, partyText, fmt, pct, signed } from './data.js?v=20261129153111';
+import { partyColor, partyShort, partyDarkText, partyText, fmt, pct, signed } from './data.js?v=20261129160140';
 
 // ---- DOM helper -------------------------------------------------------------
 export function h(tag, attrs, ...kids) {
@@ -447,13 +447,29 @@ export function raceBars(cands, { top = 2, prev = false, showVotes = true } = {}
   const rest = cands.slice(top);
   return h('div', { class: 'race-bars' },
     cands.slice(0, top).map(row),
-    rest.length ? h('details', { class: 'rb-more' },
-      h('summary', null,
-        h('span', null,
-          h('span', { class: 'rb-more-closed', text: `其他 ${rest.length} 位候選人` }),
-          h('span', { class: 'rb-more-open', text: `收合其他 ${rest.length} 位候選人` })),
-        h('span', { class: 'rb-more-sum' }, h('b', { class: 'rb-pct', text: pct(rest.reduce((s, c) => s + c.pct, 0), 2) }), showVotes ? h('span', { class: 'rb-votes', text: fmt(rest.reduce((s, c) => s + c.votes, 0)) }) : null)),
-      h('div', null, rest.map(row))) : null);
+    rest.length ? moreRows(rest, row, showVotes) : null);
+}
+
+/** Collapsed: one summary row with the others' combined share. Expanded: their own rows, collapse button at the bottom. */
+function moreRows(rest, row, showVotes) {
+  const wrap = h('div', { class: 'rb-more' });
+  const list = h('div', { class: 'rb-more-list', hidden: true }, rest.map(row));
+  const head = h('button', { type: 'button', class: 'rb-more-head', 'aria-expanded': 'false' },
+    h('span', { text: `其他 ${rest.length} 位候選人` }),
+    h('span', null, h('b', { class: 'rb-pct', text: pct(rest.reduce((s, c) => s + c.pct, 0), 2) }), showVotes ? h('span', { class: 'rb-votes', text: fmt(rest.reduce((s, c) => s + c.votes, 0)) }) : null));
+  const close = h('button', { type: 'button', class: 'toggle-table rb-more-close', hidden: true, text: `收合其他 ${rest.length} 位候選人` });
+  const set = (open) => {
+    head.hidden = open; list.hidden = !open; close.hidden = !open;
+    head.setAttribute('aria-expanded', String(open));
+    (open ? close : head).focus({ preventScroll: true });
+  };
+  head.addEventListener('click', () => set(true));
+  close.addEventListener('click', () => {
+    set(false);
+    if (wrap.getBoundingClientRect().top < 0) wrap.scrollIntoView({ block: 'center' });
+  });
+  wrap.append(head, list, close);
+  return wrap;
 }
 
 /** Compact list of elected people, e.g. a council constituency's winners */
