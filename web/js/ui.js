@@ -1,5 +1,5 @@
 // Small DOM + chart toolkit. All text goes in via textContent (data is untrusted).
-import { partyColor, partyShort, partyDarkText, partyText, fmt, pct, signed } from './data.js?v=20261129160140';
+import { partyColor, partyShort, partyDarkText, partyText, fmt, pct, signed } from './data.js?v=20261130225246';
 
 // ---- DOM helper -------------------------------------------------------------
 export function h(tag, attrs, ...kids) {
@@ -248,7 +248,7 @@ export function seatDots(parts) {
 // ---- choropleth map ----------------------------------------------------------------
 /**
  * geo: from loadGeo(). opts:
- *  fill(code8) -> {color, opacity} | null   (code8 = county5 + town3)
+ *  fill(code8) -> {color, opacity | tint} | null   (code8 = county5 + town3)
  *  tip(code8, props) -> tip obj
  *  onClick(code8, props)
  *  county: restrict to one county code (zoom)
@@ -274,7 +274,7 @@ export function drawMap(container, geo, opts) {
     const code = byCounty ? f.properties.COUNTYCODE : f.properties.TOWNCODE;
     const st = opts.fill(code, f.properties);
     const p = svgEl('path', { d: path(f), class: 'area', tabindex: 0 });
-    p.style.fill = st ? st.color : 'var(--surface-3)';
+    p.style.fill = !st ? 'var(--surface-3)' : st.tint != null ? tint(st.color, st.tint) : st.color;
     if (st && st.opacity != null) p.style.fillOpacity = st.opacity;
     if (opts.tip) {
       const get = () => opts.tip(code, f.properties);
@@ -554,12 +554,15 @@ export const dumbbellKey = () => h('div', { class: 'legend' },
 export function swingFill(v, color) {
   if (v == null) return null;
   const a = Math.abs(v);
-  if (a < 1) return { color: 'var(--mid)', opacity: 1 };
+  if (a < 1) return { color: 'var(--mid)' };
   const o = a < 3 ? 0.35 : a < 6 ? 0.62 : 1;
-  return { color: v > 0 ? color : 'var(--neg)', opacity: o };
+  return { color: v > 0 ? color : 'var(--neg)', tint: o };
 }
 export const swingLegend = (color, label) => h('div', { class: 'map-legend' },
   h('div', { class: 'ramp' }, h('span', { text: '流失' }),
-    h('span', { class: 'sw' }, [1, 0.62, 0.35].map((o) => h('i', { style: { background: 'var(--neg)', opacity: o } })), h('i', { style: { background: 'var(--mid)' } }), [0.35, 0.62, 1].map((o) => h('i', { style: { background: color, opacity: o } }))),
+    h('span', { class: 'sw' }, [1, 0.62, 0.35].map((o) => h('i', { style: { background: tint('var(--neg)', o) } })), h('i', { style: { background: 'var(--mid)' } }), [0.35, 0.62, 1].map((o) => h('i', { style: { background: tint(color, o) } }))),
     h('span', { text: '增加' })),
   h('div', { class: 'ramp' }, h('span', { text: `${label}得票率變化（百分點）：> 6 · 3–6 · 1–3 · ±1 內` })));
+
+/** Light-to-deep step of a colour that reads the same in light and dark themes: k=1 is the full colour, lower k mixes toward a pale base. */
+export const tint = (color, k) => (k >= 1 ? color : `color-mix(in srgb, ${color} ${Math.round(k * 100)}%, var(--tint-base))`);

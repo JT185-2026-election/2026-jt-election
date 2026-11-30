@@ -2,13 +2,14 @@ import {
   LEVELS, META, loadMeta, load, loadAll, loadGeo, annotateReturning, coverageOf, completeTowns,
   partyTotals, foldParties, isFlip, partySwitch, partyColor, partyShort, partyOrder, winner, winners, margin, groupBy, sumTurnout,
   townPartyVotes, shareIn, countyName, districtName, raceTitle, fmt, pct, compact, signed,
-} from './data.js?v=20261129160140';
+} from './data.js?v=20261130225246';
 import {
   h, chip, legend, segBar, hbars, stackRows, drawMap, table, card, kpi, segButtons, select, candList, raceBars, seatBars,
   nameTag, winnerList, delta, pairBars, dumbbell, dumbbellKey, swingFill, swingLegend,
-} from './ui.js?v=20261129160140';
+  tint,
+} from './ui.js?v=20261130225246';
 
-import { renderReferendum } from './referendum.js?v=20261129160140';
+import { renderReferendum } from './referendum.js?v=20261130225246';
 
 const main = document.getElementById('main');
 const show = (...nodes) => main.replaceChildren(...nodes.flat(Infinity).filter((n) => n != null && n !== false));
@@ -69,12 +70,12 @@ function pairRows(old, now, field = 'seats', share = false) {
 const marginOpacity = (m) => (m < 5 ? 0.42 : m < 15 ? 0.7 : 1);
 function marginLegend(parties) {
   return h('div', { class: 'map-legend' },
-    ...parties.map((p) => h('div', { class: 'ramp' }, h('span', { text: partyShort(p) }), h('span', { class: 'sw' }, [0.42, 0.7, 1].map((o) => h('i', { style: { background: partyColor(p), opacity: o } }))))),
+    ...parties.map((p) => h('div', { class: 'ramp' }, h('span', { text: partyShort(p) }), h('span', { class: 'sw' }, [0.42, 0.7, 1].map((o) => h('i', { style: { background: tint(partyColor(p), o) } }))))),
     h('div', { class: 'ramp' }, h('span', { text: '勝選差距：< 5 · 5–15 · > 15 個百分點' })));
 }
 function flipLegend(parties) {
   return h('div', { class: 'map-legend' },
-    ...parties.map((p) => h('div', { class: 'ramp' }, h('span', { text: partyShort(p) }), h('span', { class: 'sw' }, h('i', { style: { background: partyColor(p), opacity: 0.22 } }), h('i', { style: { background: partyColor(p) } })))),
+    ...parties.map((p) => h('div', { class: 'ramp' }, h('span', { text: partyShort(p) }), h('span', { class: 'sw' }, h('i', { style: { background: tint(partyColor(p), 0.22) } }), h('i', { style: { background: partyColor(p) } })))),
     h('div', { class: 'ramp' }, h('span', { text: '淡色＝同黨續任　實色＝政黨輪替（顏色為 2026 當選政黨）' })));
 }
 
@@ -262,8 +263,8 @@ views[''] = async () => {
     fill: (code) => {
       const r = byCounty[code];
       if (!r) return null;
-      if (CMP()) { const p = prevBy[code]; return { color: partyColor(winner(r).party), opacity: isFlip(p, r) ? 1 : 0.22 }; }
-      return { color: partyColor(winner(r).party), opacity: marginOpacity(margin(r)) };
+      if (CMP()) { const p = prevBy[code]; return { color: partyColor(winner(r).party), tint: isFlip(p, r) ? 1 : 0.22 }; }
+      return { color: partyColor(winner(r).party), tint: marginOpacity(margin(r)) };
     },
     tip: (code) => {
       const r = byCounty[code], p = prevBy[code];
@@ -363,8 +364,8 @@ views.mayor = async () => {
     fill: (code) => {
       const r = byCounty[code];
       if (!r) return null;
-      if (CMP()) { const p = prevBy[code]; return { color: partyColor(winner(r).party), opacity: isFlip(p, r) ? 1 : 0.22 }; }
-      return { color: partyColor(winner(r).party), opacity: marginOpacity(margin(r)) };
+      if (CMP()) { const p = prevBy[code]; return { color: partyColor(winner(r).party), tint: isFlip(p, r) ? 1 : 0.22 }; }
+      return { color: partyColor(winner(r).party), tint: marginOpacity(margin(r)) };
     },
     tip: (code) => { const r = byCounty[code]; const t = raceTip(r, `投票率 ${pct(r.turnout?.turnout, 2)}`); const p = prevBy[code]; if (p && CMP()) t.rows.push({ label: `2022：${winner(p).name}（${partyShort(winner(p).party)}）`, value: pct(winner(p).pct) }); return t; },
     onClick: (code) => go(areaHref(code, '', 'mayor')),
@@ -489,7 +490,7 @@ views.council = async (params) => {
     label: `${partyShort(p)}議員得票率地圖`, county: sel || null, selected: sel && town ? sel + town : null,
     fill: (code) => {
       if (CMP()) { const a = shareIn(tv22.get(code), p), b = shareIn(tv.get(code), p); return a == null || b == null ? null : swingFill(b - a, partyColor(p)); }
-      const s = shareIn(tv.get(code), p); return s == null ? null : { color: partyColor(p), opacity: Math.max(0.06, Math.min(1, s / 60)) };
+      const s = shareIn(tv.get(code), p); return s == null ? null : { color: partyColor(p), tint: Math.max(0.06, Math.min(1, s / 60)) };
     },
     tip: (code, pr) => {
       const m = tv.get(code), nm = `${countyName(code.slice(0, 5))}${pr.TOWNNAME}`;
@@ -506,7 +507,7 @@ views.council = async (params) => {
   const mapParty = params.get('p') || '中國國民黨';
   drawShare(mapParty);
   const mapPicker = segButtons(['中國國民黨', '民主進步黨', '台灣民眾黨', '無黨籍'].map((p) => ({ value: p, label: partyShort(p) })), mapParty, drawShare);
-  const shareLegend = CMP() ? swingLegend('var(--ink-2)', '所選政黨') : h('div', { class: 'map-legend' }, h('div', { class: 'ramp' }, h('span', { text: '0%' }), h('span', { class: 'sw' }, [0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 1].map((o) => h('i', { style: { background: 'var(--ink-2)', opacity: o } }))), h('span', { text: '≥ 60% 得票率（顏色依所選政黨）' })));
+  const shareLegend = CMP() ? swingLegend('var(--ramp-neutral)', '所選政黨') : h('div', { class: 'map-legend' }, h('div', { class: 'ramp' }, h('span', { text: '0%' }), h('span', { class: 'sw' }, [0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 1].map((o) => h('i', { style: { background: tint('var(--ramp-neutral)', o) } }))), h('span', { text: '≥ 60% 得票率（顏色依所選政黨）' })));
 
   const byC = groupBy(council, (r) => r.county);
   const byC22 = c22 ? groupBy(c22, (r) => r.county) : null;
@@ -603,7 +604,7 @@ views.township = async (params) => {
   const mapBox = h('div');
   drawMap(mapBox, geo, {
     label: '鄉鎮市長當選政黨地圖', county: sel || null,
-    fill: (code) => { const r = byCode[code]; if (!r || !r.cands.length) return null; return { color: partyColor(winner(r).party), opacity: CMP() ? (flipOf(r) ? 1 : 0.22) : marginOpacity(margin(r)) }; },
+    fill: (code) => { const r = byCode[code]; if (!r || !r.cands.length) return null; return { color: partyColor(winner(r).party), tint: CMP() ? (flipOf(r) ? 1 : 0.22) : marginOpacity(margin(r)) }; },
     tip: (code, pr) => {
       const r = byCode[code];
       if (!r) return { title: `${countyName(code.slice(0, 5))}${pr.TOWNNAME}`, sub: '直轄市一般區：區長為官派，無此選舉' };
@@ -717,7 +718,7 @@ async function grassroots(level, params) {
     label: `${partyShort(p)}${name}席次占比地圖`, county: sel || null,
     fill: (code) => {
       if (CMP()) { if (cs.towns && !cs.towns.has(code)) return null; const a = seatShare(byTown22.get(code), p), b = seatShare(byTown.get(code), p); return a == null || b == null ? null : swingFill(b - a, partyColor(p)); }
-      const s = seatShare(byTown.get(code), p); return s == null ? null : { color: partyColor(p), opacity: Math.max(0.05, s / 100) };
+      const s = seatShare(byTown.get(code), p); return s == null ? null : { color: partyColor(p), tint: Math.max(0.05, s / 100) };
     },
     tip: (code, pr) => {
       const rs = byTown.get(code), nm = `${countyName(code.slice(0, 5))}${pr.TOWNNAME}`;
@@ -783,7 +784,7 @@ async function grassroots(level, params) {
       kpi('同額競選選區', pct((uncontested / races.length) * 100), `${fmt(uncontested)} 區${noCand ? `；${noCand} 區無人登記` : ''}`),
       returning != null ? kpi('連任比例', pct((returning / seats) * 100), `新科 ${fmt(seats - returning)} 位`) : kpi('每席平均參選人數', (candCount / seats).toFixed(2), `${fmt(candCount)} 人參選`)),
     h('div', { class: 'grid g-7-5 section' },
-      card(CMP() ? '席次占比變化地圖' : '席次占比地圖', null, h('div', { style: { marginBottom: '10px' } }, segButtons(['無黨籍', '中國國民黨', '民主進步黨'].map((p) => ({ value: p, label: partyShort(p) })), mp, draw)), mapBox, CMP() ? swingLegend('var(--ink-2)', '所選政黨席次占比') : null),
+      card(CMP() ? '席次占比變化地圖' : '席次占比地圖', null, h('div', { style: { marginBottom: '10px' } }, segButtons(['無黨籍', '中國國民黨', '民主進步黨'].map((p) => ({ value: p, label: partyShort(p) })), mp, draw)), mapBox, CMP() ? swingLegend('var(--ramp-neutral)', '所選政黨席次占比') : null),
       h('div', { class: 'grid' },
         CMP() ? card('席次 2022 → 2026', cs.towns ? `比較範圍：資料完整的 ${cs.towns.size} 個鄉鎮市區` : null, pairBars(pairRows(csel.old, csel.now))) : card('席次', null, segBar(parts), h('div', { style: { marginTop: '10px' } }, legend(partiesIn(parts)))),
         card('政黨提名當選率', '當選席次 ÷ 參選人數', hbars(perf.map((t) => ({ label: partyLink(t.party), value: (t.seats / t.cands) * 100, color: partyColor(t.party), valueText: `${pct((t.seats / t.cands) * 100, 0)}（${t.seats}/${t.cands}）` })), { max: 100 })),
@@ -857,7 +858,7 @@ views.party = async (params, arg) => {
       const s = shareAt(which, code);
       if (CMP()) { const a = shareIn(tvs22[which].get(code), party); return s == null || a == null ? null : swingFill(s - a, partyColor(party)); }
       if (s == null) return null;
-      return s === 0 ? { color: 'var(--surface-3)' } : { color: partyColor(party), opacity: Math.max(0.05, s / Math.min(100, maxShare[which])) };
+      return s === 0 ? { color: 'var(--surface-3)' } : { color: partyColor(party), tint: Math.max(0.05, s / Math.min(100, maxShare[which])) };
     },
     tip: (code, pr) => {
       const rows = [{ color: partyColor(party), label: `${levelName[which]}得票率`, value: pct(shareAt(which, code)) }];
@@ -974,7 +975,7 @@ views.county = async (params, arg) => {
     const mapBox = h('div');
     drawMap(mapBox, geo, {
       label: `${m.name}長選舉各區領先者`, county: code, selected: town ? code + town : null,
-      fill: (c) => { const x = dmap[c]; return x?.lead ? { color: partyColor(x.lead.c.party), opacity: marginOpacity(x.margin) } : null; },
+      fill: (c) => { const x = dmap[c]; return x?.lead ? { color: partyColor(x.lead.c.party), tint: marginOpacity(x.margin) } : null; },
       tip: (c, pr) => {
         const x = dmap[c];
         if (!x) return { title: pr.TOWNNAME };
